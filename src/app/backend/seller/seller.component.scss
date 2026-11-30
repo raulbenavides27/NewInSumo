@@ -1,4 +1,68 @@
 
+:host {
+  display: block;
+  color: #30343a;
+}
+
+.main_content_div {
+  width: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+ion-card {
+  color: #30343a !important;
+  --background: #e8effb;
+}
+
+ion-card-header,
+ion-card-content {
+  color: #30343a;
+}
+
+ion-card-content {
+  background: #e8effb;
+  padding: 18px;
+}
+
+ion-card-content h2 {
+  margin: 4px 0 14px;
+  color: #30343a;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+ion-item {
+  --background: #ffffff;
+  --color: #30343a;
+  --border-color: #d7e2f5;
+  --inner-padding-start: 14px;
+  --inner-padding-end: 14px;
+  --padding-start: 14px;
+  --min-height: 68px;
+  margin-bottom: 10px;
+  border: 1px solid #d7e2f5;
+  border-radius: 10px;
+}
+
+ion-item ion-label {
+  color: #475569 !important;
+}
+
+ion-item ion-note {
+  color: #64748b;
+}
+
+ion-input,
+ion-select {
+  color: #30343a !important;
+  --color: #30343a;
+  --placeholder-color: #7b8493;
+}
+
+ion-button {
+  font-weight: 600;
+}
 
 .tabla-container {
   width: 100%;
@@ -6,19 +70,13 @@
 }
 
 .header-row {
-  font-weight: bold;
+  font-weight: 700;
+  color: #30343a;
 }
 
 .seller-row {
   margin-bottom: 10px;
-}
-
-.desktop-view {
-  display: block;
-}
-
-.mobile-view {
-  display: none;
+  --background: #ffffff;
 }
 
 ion-grid {
@@ -32,34 +90,74 @@ ion-row {
 ion-col {
   word-break: break-word;
   font-size: 14px;
+  color: #30343a;
 }
 
+.desktop-view { display: block; }
+.mobile-view { display: none; }
+
 .mobile-card {
-  margin: 10px;
+  margin: 10px 0;
+  --background: #ffffff;
+  border: 1px solid #d7e2f5;
+  box-shadow: 0 3px 10px rgba(20, 45, 90, .06);
+}
+
+.mobile-card ion-card-content {
+  background: #ffffff;
+  padding: 16px;
 }
 
 .mobile-card h2 {
-  margin-bottom: 15px;
+  margin: 0 0 14px;
+  color: #092a66;
   font-size: 18px;
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .mobile-card p {
-  margin: 5px 0;
+  margin: 8px 0;
+  color: #475569;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.mobile-card p strong {
+  color: #30343a;
 }
 
 @media screen and (max-width: 768px) {
-
-  .desktop-view {
-    display: none;
+  .main_content_div {
+    padding: 10px;
   }
 
-  .mobile-view {
-    display: block;
+  ion-card-content {
+    padding: 14px;
+  }
+
+  ion-card-content h2 {
+    font-size: 20px;
   }
 
   ion-button {
     font-size: 12px;
   }
 
+  .desktop-view { display: none; }
+  .mobile-view { display: block; }
+
+  ion-item {
+    --min-height: 70px;
+    margin-bottom: 12px;
+  }
+
+  ion-item ion-label {
+    font-size: 14px !important;
+    line-height: 1.35;
+  }
+
+  ion-input,
+  ion-select {
+    font-size: 15px;
+  }
 }

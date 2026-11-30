@@ -188,3 +188,151 @@ ion-item {
     padding: 12px 8px;
   }
 }
+
+
+/* Paleta clara consistente en móvil y escritorio */
+:host {
+  color: #30343a;
+}
+
+ion-content {
+  --background: #f4f7fc;
+}
+
+ion-card {
+  --background: #e8effb;
+  color: #30343a !important;
+}
+
+ion-card-header,
+ion-card-content {
+  color: #30343a;
+}
+
+ion-card-title {
+  color: #092a66;
+}
+
+ion-card-subtitle {
+  color: #64748b;
+}
+
+ion-list {
+  background: transparent;
+}
+
+ion-list ion-item {
+  --background: #ffffff;
+  --color: #30343a;
+  --border-color: #e2e8f0;
+  --min-height: 76px;
+  margin-bottom: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+ion-item ion-label,
+ion-item h2,
+ion-item p {
+  color: #30343a;
+}
+
+ion-item p {
+  color: #64748b;
+}
+
+.profile-form-item,
+.selector-item {
+  --background: #ffffff;
+  --color: #30343a;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+}
+
+.profile-form-item ion-label[position="stacked"],
+.selector-item ion-label[position="stacked"] {
+  color: #475569 !important;
+}
+
+.profile-form-item ion-input,
+.profile-form-item ion-select,
+.selector-item ion-select {
+  color: #30343a !important;
+  --color: #30343a;
+  --background: #ffffff;
+}
+
+ion-segment {
+  --background: #dfe8f7;
+  border-radius: 10px;
+}
+
+ion-segment-button {
+  --color: #475569;
+  --color-checked: #0043ce;
+  --indicator-color: #ffffff;
+}
+
+@media (max-width: 576px) {
+  ion-card {
+    margin: 12px 4px;
+    border-radius: 14px;
+  }
+
+  ion-card-header {
+    padding: 16px 14px 10px;
+  }
+
+  ion-card-content {
+    padding: 12px;
+  }
+
+  ion-card-title {
+    font-size: 19px;
+    line-height: 1.3;
+  }
+
+  ion-card-subtitle {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  ion-list ion-item {
+    --padding-start: 12px;
+    --inner-padding-end: 8px;
+    --min-height: 82px;
+  }
+
+  ion-list ion-item ion-button {
+    font-size: 12px;
+  }
+
+  .profile-form-item,
+  .selector-item {
+    --min-height: 72px;
+    margin: 10px 0;
+  }
+
+  .permission-table {
+    background: #ffffff;
+  }
+
+  .permission-header {
+    color: #334155;
+    background: #edf2fa;
+  }
+
+  .permission-row strong {
+    color: #1e293b;
+  }
+
+  .user-permission-row {
+    background: #ffffff;
+  }
+
+  .user-permission-action ion-select {
+    min-height: 42px;
+    background: #ffffff;
+    color: #1e293b;
+  }
+}

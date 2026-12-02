@@ -468,13 +468,27 @@ export class AllItdComponent implements OnInit {
     if (ventana.document.readyState === 'complete') imprimir(); else ventana.onload = imprimir;
   }
 
-  async generarPDF(itd: Itd): Promise<void> {
-    const ventana = window.open('', '_blank');
+  async generarPDF(itd: Itd, accion: 'imprimir' | 'descargar' = 'imprimir'): Promise<void> {
+    const iframe = accion === 'descargar' ? document.createElement('iframe') : null;
+    const ventana = accion === 'imprimir' ? window.open('', '_blank') : null;
 
-    if (!ventana) {
+    if (accion === 'imprimir' && !ventana) {
       alert('El navegador bloqueó la ventana del informe. Permite las ventanas emergentes e inténtalo nuevamente.');
       return;
     }
+
+    if (iframe) {
+      iframe.style.position = 'fixed';
+      iframe.style.left = '-10000px';
+      iframe.style.top = '0';
+      iframe.style.width = '210mm';
+      iframe.style.height = '297mm';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+    }
+
+    const documento = ventana ? ventana.document : iframe!.contentDocument!;
+
 
     const escapar = (valor: unknown): string =>
       String(valor ?? '')
@@ -541,8 +555,8 @@ export class AllItdComponent implements OnInit {
       `);
     }
 
-    ventana.document.open();
-    ventana.document.write(`
+    documento.open();
+    documento.write(`
       <!DOCTYPE html>
       <html lang="es">
       <head>
@@ -564,20 +578,20 @@ export class AllItdComponent implements OnInit {
           .identidad-empresa span, .identidad-empresa small { font-size: 8pt; color: #555; }
           .datos-itd { text-align: right; font-size: 9pt; }
           .datos-itd span, .datos-itd strong { display: block; }
-          .destinatario { margin: 18px 0; font-weight: bold; }
-          .fecha-recepcion { margin: 12px 0; }
+          .destinatario { margin: 10px 0; font-weight: bold; }
+          .fecha-recepcion { margin: 7px 0; }
           table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
           th, td { border: 1px solid #555; padding: 6px 5px; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
           th { background: #f0f0f0; font-weight: bold; }
           .centrado { text-align: center; }
-          .devolucion { margin: 16px 0; }
-          .detalle { margin-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-          .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8mm; margin-top: 10mm; }
-          .foto { height: 66mm; margin: 0; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; padding: 2mm; break-inside: avoid; }
+          .devolucion { margin: 8px 0; }
+          .detalle { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; margin-top: 5mm; }
+          .foto { height: 48mm; margin: 0; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; padding: 1.5mm; break-inside: avoid; }
           .foto img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
           .pagina-fotos { break-before: page; page-break-before: always; }
           .pagina-fotos h2 { margin-top: 0; }
-          .firma { margin-top: 22mm; text-align: right; }
+          .firma { margin-top: 8mm; text-align: right; break-inside: avoid; page-break-inside: avoid; }
           .firma strong, .firma span { display: block; }
           .pie { margin-top: 14mm; font-weight: bold; }
           tr, figure { break-inside: avoid; }
@@ -614,26 +628,47 @@ export class AllItdComponent implements OnInit {
       </body>
       </html>
     `);
-    ventana.document.close();
+    documento.close();
 
-    const imprimirCuandoEsteListo = (): void => {
-      const imagenes = Array.from(ventana.document.images);
-      Promise.all(imagenes.map(imagen => {
+    const procesarDocumento = async (): Promise<void> => {
+      const imagenes = Array.from(documento.images);
+      await Promise.all(imagenes.map(imagen => {
         if (imagen.complete) return Promise.resolve();
         return new Promise<void>(resolve => {
           imagen.onload = () => resolve();
           imagen.onerror = () => resolve();
         });
-      })).then(() => {
+      }));
+
+      if (accion === 'imprimir' && ventana) {
         ventana.focus();
         ventana.print();
-      });
+        return;
+      }
+
+      try {
+        const modulo = await import('html2pdf.js');
+        const html2pdf = (modulo as any).default || modulo;
+        await html2pdf().set({
+          margin: [12, 12, 12, 12],
+          filename: 'ITD_' + String(itd.folio).padStart(4, '0') + '.pdf',
+          image: { type: 'jpeg', quality: 0.94 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(documento.body).save();
+      } catch (error) {
+        console.error('No fue posible descargar el PDF:', error);
+        alert('No se pudo generar la descarga del PDF. Revisa que las dependencias estén instaladas e inténtalo nuevamente.');
+      } finally {
+        iframe?.remove();
+      }
     };
 
-    if (ventana.document.readyState === 'complete') {
-      imprimirCuandoEsteListo();
+    if (documento.readyState === 'complete') {
+      await procesarDocumento();
     } else {
-      ventana.onload = imprimirCuandoEsteListo;
+      documento.defaultView?.addEventListener('load', () => { void procesarDocumento(); }, { once: true });
     }
   }
 }

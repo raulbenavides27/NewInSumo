@@ -226,6 +226,14 @@ export class AllItdComponent implements OnInit {
     return this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL');
   }
 
+  fechaGestion(itd: ItdListado): string {
+    if (!itd.ultimaGestion?.fechaGestion) return 'Sin fecha registrada';
+    return this.convertirFecha(itd.ultimaGestion.fechaGestion).toLocaleString('es-CL', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
   fechaRecepcion(itd: Itd): string {
     const valor = itd.fechaRecepcion || itd.fechaDeclarada || '';
     if (!valor) return 'Sin fecha';

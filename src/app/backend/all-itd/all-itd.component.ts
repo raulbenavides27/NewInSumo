@@ -479,11 +479,14 @@ export class AllItdComponent implements OnInit {
 
     if (iframe) {
       iframe.style.position = 'fixed';
-      iframe.style.left = '-10000px';
+      iframe.style.left = '0';
       iframe.style.top = '0';
       iframe.style.width = '210mm';
       iframe.style.height = '297mm';
       iframe.style.border = '0';
+      iframe.style.opacity = '0.01';
+      iframe.style.zIndex = '-1';
+      iframe.style.pointerEvents = 'none';
       document.body.appendChild(iframe);
     }
 
@@ -631,6 +634,8 @@ export class AllItdComponent implements OnInit {
     documento.close();
 
     const procesarDocumento = async (): Promise<void> => {
+      await new Promise<void>(resolve => setTimeout(resolve, 150));
+      if (documento.fonts?.ready) await documento.fonts.ready;
       const imagenes = Array.from(documento.images);
       await Promise.all(imagenes.map(imagen => {
         if (imagen.complete) return Promise.resolve();
@@ -653,7 +658,7 @@ export class AllItdComponent implements OnInit {
           margin: [12, 12, 12, 12],
           filename: 'ITD_' + String(itd.folio).padStart(4, '0') + '.pdf',
           image: { type: 'jpeg', quality: 0.94 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          html2canvas: { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', windowWidth: 794, windowHeight: 1123, scrollX: 0, scrollY: 0 },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] }
         }).from(documento.body).save();

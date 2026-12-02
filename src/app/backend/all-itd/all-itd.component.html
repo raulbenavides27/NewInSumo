@@ -84,7 +84,14 @@
               <td class="celda-folio">
                 <strong>ITD {{ itd.folio | number:'2.0-0' }}</strong>
                 <small>{{ itd.responsableCreacion }}</small>
-                <div class="evidencias-listado" *ngIf="itd.fotos?.length"><span>{{ itd.fotos.length }} evidencia(s)</span><a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener">{{ esVideo(evidencia) ? 'Ver video' : 'Ver foto' }} {{ i + 1 }}</a></div>
+                <details class="evidencias-acordeon" *ngIf="itd.fotos?.length">
+                  <summary>{{ itd.fotos.length }} evidencia(s)</summary>
+                  <div class="evidencias-opciones">
+                    <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
+                      {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
+                    </a>
+                  </div>
+                </details>
               </td>
               <td class="celda-fecha col-fecha">{{ fechaItd(itd) }}</td>
               <td class="celda-fecha col-fecha-recepcion">{{ fechaRecepcion(itd) }}</td>
@@ -123,7 +130,7 @@
                   <ion-icon slot="start" name="print-outline"></ion-icon>Imprimir
                 </ion-button>
                 <ion-button size="small" fill="clear" (click)="generarPDF(itd, 'descargar')">
-                  <ion-icon slot="start" name="download-outline"></ion-icon>Descargar PDF
+                  <ion-icon slot="start" name="download-outline"></ion-icon>Descargar
                 </ion-button>
               </td>
             </tr>
@@ -147,7 +154,14 @@
             <h2>ITD {{ itd.folio | number:'2.0-0' }}</h2>
             <p>Fecha ITD: {{ fechaItd(itd) }}</p>
             <p>Fecha de recepción: {{ fechaRecepcion(itd) }}</p>
-            <div class="evidencias-listado evidencias-movil" *ngIf="itd.fotos?.length"><span>{{ itd.fotos.length }} evidencia(s)</span><a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener">{{ esVideo(evidencia) ? 'Ver video' : 'Ver foto' }} {{ i + 1 }}</a></div>
+            <details class="evidencias-acordeon evidencias-movil" *ngIf="itd.fotos?.length">
+              <summary>{{ itd.fotos.length }} evidencia(s)</summary>
+              <div class="evidencias-opciones">
+                <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
+                  {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
+                </a>
+              </div>
+            </details>
           </div>
           <ion-badge [color]="estadoGestion(itd) === 'CERRADO' ? 'success' : 'warning'">
             {{ estadoGestion(itd) === 'CERRADO' ? 'Cerrado' : 'Abierto' }}
@@ -203,7 +217,7 @@
           </ion-button>
           <ion-button expand="block" fill="clear" (click)="generarPDF(itd, 'descargar')">
             <ion-icon slot="start" name="download-outline"></ion-icon>
-            Descargar PDF
+            Descargar
           </ion-button>
         </div>
 

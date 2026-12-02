@@ -106,9 +106,13 @@
                 <ion-badge [color]="estadoGestion(itd) === 'CERRADO' ? 'success' : 'warning'">
                   {{ estadoGestion(itd) === 'CERRADO' ? 'Cerrado' : 'Abierto' }}
                 </ion-badge>
+                <div class="datos-cierre" *ngIf="estadoGestion(itd) === 'CERRADO' && itd.ultimaGestion">
+                  <small><strong>Fecha de cierre:</strong> {{ fechaGestion(itd) }}</small>
+                  <small><strong>Responsable:</strong> {{ itd.ultimaGestion.responsableGestion || 'No informado' }}</small>
+                </div>
               </td>
               <td class="celda-acciones">
-                <ion-button size="small" fill="clear" (click)="editarITD(itd)">
+                <ion-button *ngIf="estadoGestion(itd) !== 'CERRADO'" size="small" fill="clear" (click)="editarITD(itd)">
                   <ion-icon slot="start" name="pencil-outline"></ion-icon>Editar
                 </ion-button>
                 <ion-button size="small" fill="clear" (click)="abrirGestion(itd)">
@@ -145,6 +149,10 @@
           <ion-badge [color]="estadoGestion(itd) === 'CERRADO' ? 'success' : 'warning'">
             {{ estadoGestion(itd) === 'CERRADO' ? 'Cerrado' : 'Abierto' }}
           </ion-badge>
+          <div class="datos-cierre datos-cierre-movil" *ngIf="estadoGestion(itd) === 'CERRADO' && itd.ultimaGestion">
+            <small><strong>Cierre:</strong> {{ fechaGestion(itd) }}</small>
+            <small><strong>Responsable:</strong> {{ itd.ultimaGestion.responsableGestion || 'No informado' }}</small>
+          </div>
         </div>
 
         <div class="tarjeta-datos">
@@ -179,7 +187,7 @@
         </div>
 
         <div class="acciones-movil">
-          <ion-button expand="block" fill="clear" (click)="editarITD(itd)">
+          <ion-button *ngIf="estadoGestion(itd) !== 'CERRADO'" expand="block" fill="clear" (click)="editarITD(itd)">
             <ion-icon slot="start" name="pencil-outline"></ion-icon>Editar ITD
           </ion-button>
           <ion-button expand="block" fill="clear" (click)="abrirGestion(itd)">

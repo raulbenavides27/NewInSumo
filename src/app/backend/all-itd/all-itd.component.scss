@@ -674,3 +674,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Datos de cierre del ITD */
+.datos-cierre {
+  display: grid;
+  gap: 3px;
+  margin-top: 7px;
+  color: #526176;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.datos-cierre small {
+  display: block;
+  margin: 0;
+  color: #526176;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.datos-cierre strong {
+  color: #263750;
+}
+@media (max-width: 700px) {
+  .datos-cierre-movil {
+    flex: 1 0 100%;
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #eef7f0;
+  }
+}

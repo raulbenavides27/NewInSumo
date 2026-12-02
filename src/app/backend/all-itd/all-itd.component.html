@@ -119,8 +119,11 @@
                   <ion-icon slot="start" name="create-outline"></ion-icon>
                   {{ editandoItdId === itd.id ? 'Cerrar' : 'Gestionar' }}
                 </ion-button>
-                <ion-button size="small" fill="clear" (click)="generarPDF(itd)">
-                  <ion-icon slot="start" name="document-text-outline"></ion-icon>PDF
+                <ion-button size="small" fill="clear" (click)="generarPDF(itd, 'imprimir')">
+                  <ion-icon slot="start" name="print-outline"></ion-icon>Imprimir
+                </ion-button>
+                <ion-button size="small" fill="clear" (click)="generarPDF(itd, 'descargar')">
+                  <ion-icon slot="start" name="download-outline"></ion-icon>Descargar PDF
                 </ion-button>
               </td>
             </tr>
@@ -194,9 +197,13 @@
             <ion-icon slot="start" name="create-outline"></ion-icon>
             {{ editandoItdId === itd.id ? 'Cerrar edición' : 'Gestionar ITD' }}
           </ion-button>
-          <ion-button expand="block" fill="clear" (click)="generarPDF(itd)">
-            <ion-icon slot="start" name="document-text-outline"></ion-icon>
-            Ver PDF
+          <ion-button expand="block" fill="clear" (click)="generarPDF(itd, 'imprimir')">
+            <ion-icon slot="start" name="print-outline"></ion-icon>
+            Imprimir
+          </ion-button>
+          <ion-button expand="block" fill="clear" (click)="generarPDF(itd, 'descargar')">
+            <ion-icon slot="start" name="download-outline"></ion-icon>
+            Descargar PDF
           </ion-button>
         </div>
 

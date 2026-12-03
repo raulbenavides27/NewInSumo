@@ -86,16 +86,11 @@
             <tr>
               <td *ngIf="modoSeleccion" class="td-seleccion"><div class="control-seleccion-fila"><ion-checkbox [checked]="estaSeleccionado(itd)" (ionChange)="cambiarSeleccion(itd, $any($event).detail.checked)"></ion-checkbox><span>ITD {{ itd.folio | number:'2.0-0' }}</span></div></td>
               <td class="celda-folio">
-                <strong>ITD {{ itd.folio | number:'2.0-0' }}</strong>
+                <button type="button" class="folio-evidencias" (click)="toggleEvidencias(itd)" [attr.aria-expanded]="itdConEvidenciaAbiertaId === itd.id">
+                  <strong>ITD {{ itd.folio | number:'2.0-0' }}</strong>
+                  <small *ngIf="itd.fotos?.length">{{ itd.fotos.length }} Evidencia(s) · {{ itdConEvidenciaAbiertaId === itd.id ? 'Ocultar' : 'Ver' }}</small>
+                </button>
                 <small>{{ itd.responsableCreacion }}</small>
-                <details class="evidencias-acordeon" *ngIf="itd.fotos?.length">
-                  <summary>{{ itd.fotos.length }} evidencia(s)</summary>
-                  <div class="evidencias-opciones">
-                    <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
-                      {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
-                    </a>
-                  </div>
-                </details>
               </td>
               <td class="celda-fecha col-fecha">{{ fechaItd(itd) }}</td>
               <td class="celda-fecha col-fecha-recepcion">{{ fechaRecepcion(itd) }}</td>
@@ -138,6 +133,17 @@
                 </ion-button>
               </td>
             </tr>
+            <tr class="fila-evidencias" *ngIf="itdConEvidenciaAbiertaId === itd.id && itd.fotos?.length">
+              <td [attr.colspan]="modoSeleccion ? 12 : 11">
+                <div class="evidencias-desplegadas">
+                  <strong>Evidencia del ITD {{ itd.folio }}</strong>
+                  <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
+                    <ion-icon [name]="esVideo(evidencia) ? 'videocam-outline' : 'image-outline'"></ion-icon>
+                    {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
+                  </a>
+                </div>
+              </td>
+            </tr>
             <tr class="fila-edicion" *ngIf="editandoItdId === itd.id">
               <td [attr.colspan]="modoSeleccion ? 12 : 11">
                 <ng-container *ngTemplateOutlet="editorGestion; context: {$implicit: itd}"></ng-container>
@@ -155,17 +161,12 @@
         <div class="tarjeta-cabecera">
           <div>
             <span class="etiqueta-folio">REGISTRO ITD</span>
-            <h2>ITD {{ itd.folio | number:'2.0-0' }}</h2>
+            <button type="button" class="folio-evidencias folio-evidencias-movil" (click)="toggleEvidencias(itd)" [attr.aria-expanded]="itdConEvidenciaAbiertaId === itd.id">
+              <h2>ITD {{ itd.folio | number:'2.0-0' }}</h2>
+              <small *ngIf="itd.fotos?.length">{{ itd.fotos.length }} Evidencia(s) · {{ itdConEvidenciaAbiertaId === itd.id ? 'Ocultar' : 'Ver' }}</small>
+            </button>
             <p>Fecha ITD: {{ fechaItd(itd) }}</p>
             <p>Fecha de recepción: {{ fechaRecepcion(itd) }}</p>
-            <details class="evidencias-acordeon evidencias-movil" *ngIf="itd.fotos?.length">
-              <summary>{{ itd.fotos.length }} evidencia(s)</summary>
-              <div class="evidencias-opciones">
-                <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
-                  {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
-                </a>
-              </div>
-            </details>
           </div>
           <ion-badge [color]="estadoGestion(itd) === 'CERRADO' ? 'success' : 'warning'">
             {{ estadoGestion(itd) === 'CERRADO' ? 'Cerrado' : 'Abierto' }}
@@ -174,6 +175,14 @@
             <small><strong>Cierre:</strong> {{ fechaGestion(itd) }}</small>
             <small><strong>Responsable:</strong> {{ itd.ultimaGestion.responsableGestion || 'No informado' }}</small>
           </div>
+        </div>
+
+        <div class="evidencias-desplegadas evidencias-desplegadas-movil" *ngIf="itdConEvidenciaAbiertaId === itd.id && itd.fotos?.length">
+          <strong>Evidencia del ITD {{ itd.folio }}</strong>
+          <a *ngFor="let evidencia of itd.fotos; let i = index" [href]="evidencia" target="_blank" rel="noopener" download>
+            <ion-icon [name]="esVideo(evidencia) ? 'videocam-outline' : 'image-outline'"></ion-icon>
+            {{ esVideo(evidencia) ? 'Descargar video' : 'Descargar foto' }} {{ i + 1 }}
+          </a>
         </div>
 
         <div class="tarjeta-datos">

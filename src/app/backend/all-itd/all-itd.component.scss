@@ -216,7 +216,26 @@
   text-decoration: none;
 }
 .evidencias-desplegadas a:hover { text-decoration: underline; }
-.fila-evidencias > td { padding: 0 !important; }
+.fila-evidencias > td {
+  padding: 0 !important;
+  background: #e3efff;
+  border-top: 2px solid #a9c9f5;
+  border-bottom: 2px solid #a9c9f5;
+}
+.fila-evidencias .evidencias-desplegadas {
+  background: #e3efff;
+  border-top: 0;
+}
+.evidencias-desplegadas > strong {
+  color: #123d78;
+}
+.evidencias-desplegadas a {
+  color: #0346b8;
+  padding: 5px 8px;
+  border: 1px solid #b7cff1;
+  border-radius: 6px;
+  background: #f7faff;
+}
 
 .seleccion-movil {
   --min-height: 42px;
@@ -280,11 +299,11 @@
 }
 
 /* Distribución compacta: fechas, documento y compensación usan menos ancho. */
-.col-folio { width: 10%; }
+.col-folio { width: 9%; }
 .col-fecha { width: 6%; }
 .col-fecha-recepcion { width: 7%; }
 .col-seller { width: 10%; }
-.col-documento { width: 5%; }
+.col-documento { width: 6%; }
 .col-oc { width: 8%; }
 .col-productos { width: 14%; }
 .col-observacion { width: 15%; }
@@ -302,6 +321,20 @@
   overflow-wrap: normal;
 }
 
+.tabla-itd th.col-documento,
+.tabla-itd td.col-documento {
+  text-align: center;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.tabla-itd th.col-compensacion,
+.tabla-itd td.col-compensacion {
+  text-align: center;
+}
+.tabla-itd th.col-documento {
+  font-size: 12px;
+  letter-spacing: -.02em;
+}
 .celda-fecha {
   white-space: nowrap;
   font-size: 12px;

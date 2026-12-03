@@ -1,0 +1,29 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Catálogo de productos</ion-title>
+    <ion-buttons slot="end"><ion-button (click)="cargarProductos()" [disabled]="cargando"><ion-icon name="refresh-outline"></ion-icon></ion-button></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+<ion-content class="ion-padding">
+  <div class="productos-encabezado">
+    <div><h1>Productos</h1><p>Catálogo central para asociar SKU y descripciones en los ITD.</p></div>
+    <ion-button (click)="nuevoProducto()"><ion-icon name="add-outline" slot="start"></ion-icon>Nuevo producto</ion-button>
+  </div>
+  <ion-card *ngIf="mostrarFormulario">
+    <ion-card-header><ion-card-title>Registro de producto</ion-card-title></ion-card-header>
+    <ion-card-content>
+      <ion-item><ion-label position="stacked">SKU</ion-label><ion-input [(ngModel)]="sku" placeholder="Ingresa el SKU"></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">Descripción</ion-label><ion-input [(ngModel)]="descripcion" placeholder="Descripción del producto"></ion-input></ion-item>
+      <div class="acciones-formulario">
+        <ion-button (click)="guardarProducto()" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar producto' }}</ion-button>
+        <ion-button fill="outline" color="medium" (click)="mostrarFormulario=false">Cancelar</ion-button>
+      </div>
+    </ion-card-content>
+  </ion-card>
+  <ion-searchbar [(ngModel)]="busqueda" placeholder="Buscar por SKU o descripción"></ion-searchbar>
+  <div *ngIf="cargando" class="estado-vacio"><ion-spinner></ion-spinner><p>Cargando productos...</p></div>
+  <ion-card *ngFor="let producto of productosFiltrados" class="producto-card">
+    <ion-card-content><div><strong>{{ producto.sku }}</strong><p>{{ producto.descripcion }}</p></div><ion-button fill="clear" (click)="editarProducto(producto)">Editar</ion-button></ion-card-content>
+  </ion-card>
+  <div *ngIf="!cargando && productosFiltrados.length===0" class="estado-vacio">No hay productos registrados que coincidan con la búsqueda.</div>
+</ion-content>

@@ -52,7 +52,10 @@ export class AllItdComponent implements OnInit {
     private appRef: ApplicationRef
   ) {}
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {}
+
+  // Ionic mantiene algunas páginas en caché; al volver al listado se consultan nuevamente los datos.
+  async ionViewWillEnter(): Promise<void> {
     await this.cargarITDs();
   }
 

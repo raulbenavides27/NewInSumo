@@ -169,8 +169,15 @@
                 <ion-label>SKU</ion-label>
                 <ion-input
                   fill="outline"
-                  [(ngModel)]="producto.sku">
+                  [(ngModel)]="producto.sku"
+                  (ionBlur)="buscarProductoCatalogo(i)">
                 </ion-input>
+                <small class="producto-buscando" *ngIf="buscandoProducto.has(i)">Buscando SKU...</small>
+                <small class="producto-encontrado" *ngIf="!buscandoProducto.has(i) && producto.sku && producto.descripcion && !productosNoEncontrados.has(i)">Producto identificado en catálogo</small>
+                <div class="producto-no-encontrado" *ngIf="productosNoEncontrados.has(i)">
+                  <small>SKU no registrado en el catálogo.</small>
+                  <ion-button type="button" size="small" fill="outline" (click)="abrirCrearProducto(i)">Crear producto</ion-button>
+                </div>
               </div>
 
               <div class="campo-producto campo-descripcion">

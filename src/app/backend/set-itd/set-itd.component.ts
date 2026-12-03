@@ -12,6 +12,8 @@ import { FirestoreService } from 'src/app/services/firestore.service';
 import { FirebaseauthService } from 'src/app/services/firebaseauth.service';
 import { FirestorageService } from 'src/app/services/firestorage.service';
 
+interface ProductoCatalogo { id?: string; sku: string; descripcion: string; }
+
 interface FotoSeleccionada {
   archivo: File;
   nombre: string;
@@ -35,6 +37,8 @@ export class SetItdComponent implements OnInit, OnDestroy {
   cargando = false;
   progresoCarga = 0;
   estadoOperacion = '';
+  productosNoEncontrados = new Set<number>();
+  buscandoProducto = new Set<number>();
   modoEdicion = false;
   motivoEdicion = '';
   private uidActual = '';
@@ -191,6 +195,35 @@ export class SetItdComponent implements OnInit, OnDestroy {
 
     this.itd.sellerNombre = seller.nombre;
     this.itd.sellerCodigo = seller.codigo;
+  }
+
+  async buscarProductoCatalogo(index: number): Promise<void> {
+    const productoItd = this.itd.productos[index];
+    const sku = (productoItd?.sku || '').trim();
+    this.productosNoEncontrados.delete(index);
+    if (!sku) { productoItd.descripcion = ''; return; }
+    this.buscandoProducto.add(index);
+    try {
+      const catalogo = await firstValueFrom(this.firestoreService.getCollection<ProductoCatalogo>('productos_catalogo'));
+      const encontrado = catalogo.find(producto => producto.sku.trim().toLowerCase() === sku.toLowerCase());
+      if (encontrado) {
+        productoItd.descripcion = encontrado.descripcion;
+        this.productosNoEncontrados.delete(index);
+      } else {
+        this.productosNoEncontrados.add(index);
+      }
+    } catch (error) {
+      console.error('Error al consultar catálogo de productos:', error);
+      alert('No fue posible consultar el catálogo. Puedes continuar ingresando la descripción manualmente.');
+    } finally {
+      this.buscandoProducto.delete(index);
+    }
+  }
+
+  abrirCrearProducto(index: number): void {
+    const sku = (this.itd.productos[index]?.sku || '').trim();
+    const url = this.router.serializeUrl(this.router.createUrlTree(['/productos'], { queryParams: { crear: 1, sku } }));
+    window.open(url, '_blank', 'noopener');
   }
 
   agregarProducto(): void {

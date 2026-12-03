@@ -22,6 +22,7 @@ export class ProductosComponent implements OnInit {
   cargando = false;
   guardando = false;
   mostrarFormulario = false;
+  productoEditandoId: string | null = null;
   busqueda = '';
 
   constructor(private firestore: FirestoreService, private route: ActivatedRoute) {}
@@ -56,12 +57,14 @@ export class ProductosComponent implements OnInit {
   nuevoProducto(): void {
     this.sku = '';
     this.descripcion = '';
+    this.productoEditandoId = null;
     this.mostrarFormulario = true;
   }
 
   editarProducto(producto: ProductoCatalogo): void {
     this.sku = producto.sku;
     this.descripcion = producto.descripcion;
+    this.productoEditandoId = producto.id || null;
     this.mostrarFormulario = true;
   }
 
@@ -75,7 +78,7 @@ export class ProductosComponent implements OnInit {
     if (this.guardando) return;
     this.guardando = true;
     try {
-      const existente = this.productos.find(p => p.sku.trim().toLowerCase() === sku.toLowerCase());
+      const existente = this.productos.find(p => p.sku.trim().toLowerCase() === sku.toLowerCase() && p.id !== this.productoEditandoId);
       if (existente) {
         if (existente.descripcion !== descripcion) {
           await this.firestore.updateDoc<ProductoCatalogo>({ ...existente, descripcion }, 'productos_catalogo', existente.id!);
@@ -83,12 +86,15 @@ export class ProductosComponent implements OnInit {
           alert('Este SKU ya está registrado en el catálogo.');
           return;
         }
+      } else if (this.productoEditandoId) {
+        await this.firestore.updateDoc<ProductoCatalogo>({ sku, descripcion }, 'productos_catalogo', this.productoEditandoId);
       } else {
         const id = this.firestore.getId();
         await this.firestore.createDoc<ProductoCatalogo>({ id, sku, descripcion, fechaCreacion: new Date() }, 'productos_catalogo', id);
       }
       alert('Producto guardado correctamente.');
       this.mostrarFormulario = false;
+      this.productoEditandoId = null;
       await this.cargarProductos();
     } catch (error) {
       console.error('Error al guardar producto:', error);

@@ -454,7 +454,8 @@ export class SetItdComponent implements OnInit, OnDestroy {
         `ITD ${String(registro.folio).padStart(2, '0')} registrado correctamente.`
       );
 
-      await this.prepararNuevoItd();
+      this.liberarVistasPrevias();
+      await this.router.navigate(['/all-itd']);
     } catch (error) {
       console.error('Error al guardar ITD:', error);
       alert('No fue posible guardar el ITD o subir sus fotografías. Revise la conexión e inténtelo nuevamente.');

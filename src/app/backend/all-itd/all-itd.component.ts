@@ -181,6 +181,12 @@ export class AllItdComponent implements OnInit {
     }
   }
 
+  itdConEvidenciaAbiertaId: string | null = null;
+
+  toggleEvidencias(itd: ItdListado): void {
+    this.itdConEvidenciaAbiertaId = this.itdConEvidenciaAbiertaId === itd.id ? null : itd.id;
+  }
+
   esVideo(referencia: string): boolean {
     const ruta = decodeURIComponent((referencia || '').split('?')[0]).toLowerCase();
     return /\.(mp4|webm|mov|m4v|ogg|3gp)$/.test(ruta);

@@ -123,7 +123,7 @@
 .tabla-itd {
   width: 100%;
   width: 100%;
-  min-width: 1280px;
+  min-width: 1160px;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -166,6 +166,57 @@
   flex: 0 0 auto;
   margin: 0;
 }
+
+.folio-evidencias {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.folio-evidencias strong {
+  color: #0645c5;
+  font-size: 14px;
+  font-weight: 750;
+}
+.folio-evidencias small {
+  margin: 0;
+  color: #0645c5;
+  font-size: 11px;
+  font-weight: 650;
+}
+.folio-evidencias:hover strong,
+.folio-evidencias:hover small { text-decoration: underline; }
+.evidencias-desplegadas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid #dce6f3;
+  background: #f5f8fd;
+}
+.evidencias-desplegadas > strong {
+  color: #263750;
+  margin-right: 5px;
+}
+.evidencias-desplegadas a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #0645c5;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.evidencias-desplegadas a:hover { text-decoration: underline; }
+.fila-evidencias > td { padding: 0 !important; }
 
 .evidencias-acordeon {
   margin-top: 7px;
@@ -283,19 +334,18 @@
   border-top: 1px dashed #d5deeb;
 }
 
-/* Anchos proporcionales: se prioriza el espacio según el largo del encabezado
-   y el contenido habitual de cada columna. La suma equivale al 100%. */
-.col-folio { width: 7%; }
-.col-fecha { width: 8%; }
-.col-fecha-recepcion { width: 11%; }
-.col-seller { width: 9%; }
-.col-documento { width: 7%; }
-.col-oc { width: 7%; }
-.col-productos { width: 13%; }
-.col-observacion { width: 12%; }
-.col-compensacion { width: 12%; }
-.col-estado { width: 8%; }
-.col-acciones { width: 6%; }
+/* Distribución compacta: fechas, documento y compensación usan menos ancho. */
+.col-folio { width: 10%; }
+.col-fecha { width: 6%; }
+.col-fecha-recepcion { width: 7%; }
+.col-seller { width: 10%; }
+.col-documento { width: 5%; }
+.col-oc { width: 8%; }
+.col-productos { width: 14%; }
+.col-observacion { width: 15%; }
+.col-compensacion { width: 6%; }
+.col-estado { width: 10%; }
+.col-acciones { width: 9%; }
 
 .tabla-itd th.col-folio,
 .tabla-itd td.col-folio {
@@ -345,7 +395,7 @@
 }
 
 .celda-acciones {
-  width: 8%;
+  width: 9%;
   min-width: 0;
   padding: 8px 6px !important;
   white-space: nowrap;
@@ -549,6 +599,25 @@
     border-bottom: 1px solid #e7edf5;
   }
 
+  .folio-evidencias-movil h2 {
+    margin: 0;
+    color: #0645c5;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .folio-evidencias-movil small {
+    font-size: 12px;
+  }
+  .evidencias-desplegadas-movil {
+    margin: 10px 0 0;
+    padding: 11px 0;
+    border-top: 1px solid #e7edf5;
+    border-bottom: 1px solid #e7edf5;
+    background: transparent;
+  }
+  .evidencias-desplegadas-movil > strong {
+    flex-basis: 100%;
+  }
   .tarjeta-cabecera h2 {
     margin: 0;
     color: #14213a;

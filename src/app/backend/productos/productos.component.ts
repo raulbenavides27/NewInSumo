@@ -80,12 +80,8 @@ export class ProductosComponent implements OnInit {
     try {
       const existente = this.productos.find(p => p.sku.trim().toLowerCase() === sku.toLowerCase() && p.id !== this.productoEditandoId);
       if (existente) {
-        if (existente.descripcion !== descripcion) {
-          await this.firestore.updateDoc<ProductoCatalogo>({ ...existente, descripcion }, 'productos_catalogo', existente.id!);
-        } else {
-          alert('Este SKU ya está registrado en el catálogo.');
-          return;
-        }
+        alert('Este SKU ya está registrado en el catálogo. Busca el producto existente o utiliza otro SKU.');
+        return;
       } else if (this.productoEditandoId) {
         await this.firestore.updateDoc<ProductoCatalogo>({ sku, descripcion }, 'productos_catalogo', this.productoEditandoId);
       } else {

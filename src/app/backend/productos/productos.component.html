@@ -14,16 +14,35 @@
     <ion-card-content>
       <ion-item><ion-label position="stacked">SKU</ion-label><ion-input [(ngModel)]="sku" placeholder="Ingresa el SKU"></ion-input></ion-item>
       <ion-item><ion-label position="stacked">Descripción</ion-label><ion-input [(ngModel)]="descripcion" placeholder="Descripción del producto"></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">Bodega asociada</ion-label><ion-input [(ngModel)]="bodega" placeholder="Ej. Bodega Lampa, Temuco..."></ion-input></ion-item>
       <div class="acciones-formulario">
         <ion-button (click)="guardarProducto()" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar producto' }}</ion-button>
         <ion-button fill="outline" color="medium" (click)="mostrarFormulario=false">Cancelar</ion-button>
       </div>
     </ion-card-content>
   </ion-card>
-  <ion-searchbar [(ngModel)]="busqueda" placeholder="Buscar por SKU o descripción"></ion-searchbar>
+  <ion-searchbar [(ngModel)]="busqueda" placeholder="Buscar por SKU, descripción o bodega"></ion-searchbar>
   <div *ngIf="cargando" class="estado-vacio"><ion-spinner></ion-spinner><p>Cargando productos...</p></div>
-  <ion-card *ngFor="let producto of productosFiltrados" class="producto-card">
-    <ion-card-content><div><strong>{{ producto.sku }}</strong><p>{{ producto.descripcion }}</p></div><ion-button fill="clear" (click)="editarProducto(producto)">Editar</ion-button></ion-card-content>
-  </ion-card>
+
+  <div class="tabla-productos-contenedor" *ngIf="!cargando && productosFiltrados.length">
+    <table class="tabla-productos">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Descripción</th>
+          <th>Bodega</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let producto of productosFiltrados">
+          <td class="sku-producto">{{ producto.sku }}</td>
+          <td>{{ producto.descripcion }}</td>
+          <td>{{ producto.bodega || 'Sin asignar' }}</td>
+          <td class="acciones-producto"><ion-button fill="clear" size="small" (click)="editarProducto(producto)">Editar</ion-button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <div *ngIf="!cargando && productosFiltrados.length===0" class="estado-vacio">No hay productos registrados que coincidan con la búsqueda.</div>
 </ion-content>

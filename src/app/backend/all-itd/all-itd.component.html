@@ -31,6 +31,10 @@
         <h1>Registro y seguimiento de ITD</h1>
         <p>Consulta los registros y actualiza su gestión.</p>
       </div>
+      <ion-button fill="outline" (click)="cargarITDs()" [disabled]="cargando" aria-label="Actualizar listado ITD">
+        <ion-icon name="refresh-outline" slot="start"></ion-icon>
+        {{ cargando ? 'Actualizando...' : 'Actualizar' }}
+      </ion-button>
       <ion-button fill="outline" (click)="toggleModoSeleccion()">
         <ion-icon name="checkbox-outline" slot="start"></ion-icon>
         {{ modoSeleccion ? 'Finalizar selección' : 'Seleccionar' }}

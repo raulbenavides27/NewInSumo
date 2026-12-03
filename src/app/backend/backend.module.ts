@@ -8,6 +8,7 @@ import { SetItdComponent } from './set-itd/set-itd.component';
 
 import { SellerComponent } from './seller/seller.component';
 import { AllItdComponent } from './all-itd/all-itd.component';
+import { ProductosComponent } from './productos/productos.component';
 
 @NgModule({
   declarations: [
@@ -15,7 +16,8 @@ import { AllItdComponent } from './all-itd/all-itd.component';
     SetItdComponent,
 
     SellerComponent,
-    AllItdComponent
+    AllItdComponent,
+    ProductosComponent
   ],
   imports: [
     CommonModule,

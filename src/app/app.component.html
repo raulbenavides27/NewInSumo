@@ -31,6 +31,13 @@
         </ion-menu-toggle>
 
         <ion-menu-toggle autoHide="false">
+          <ion-item button="true" detail="true" [routerLink]="['/productos']">
+            <ion-icon slot="start" name="pricetag-outline"></ion-icon>
+            <ion-label>Productos</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
+        <ion-menu-toggle autoHide="false">
           <ion-item button="true" detail="true" [routerLink]="['/administracion']">
             <ion-icon slot="start" name="settings-outline"></ion-icon>
             <ion-label>Administración</ion-label>

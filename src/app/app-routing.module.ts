@@ -15,6 +15,7 @@ import { AuthGuard } from './guards/auth.guard';
 import { PerfilComponent } from './pages/perfil/perfil.component';
 import { HomeComponent } from './pages/home/home.component';
 import { AdministracionComponent } from './pages/administracion/administracion.component';
+import { ProductosComponent } from './backend/productos/productos.component';
 
 const routes: Routes = [
 
@@ -41,6 +42,12 @@ const routes: Routes = [
   {
     path: 'all-itd',
     component: AllItdComponent,
+    canActivate: [AuthGuard]
+  },
+
+  {
+    path: 'productos',
+    component: ProductosComponent,
     canActivate: [AuthGuard]
   },
 

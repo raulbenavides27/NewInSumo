@@ -671,14 +671,52 @@ export class AllItdComponent implements OnInit {
         );
         const modulo = await import('html2pdf.js');
         const html2pdf = (modulo as any).default || modulo;
-        await html2pdf().set({
+        // Evita descargar un PDF vacío: primero se captura el contenido y se valida el canvas.
+        const contenido = documento.body;
+        if (!contenido || !contenido.innerText.trim() || !contenido.querySelector('table, h1, .empresa-header')) {
+          throw new Error('El contenido del informe no está disponible para generar el PDF.');
+        }
+
+        const procesoPdf = html2pdf().set({
           margin: [12, 12, 12, 12],
           filename: 'ITD_' + String(itd.folio).padStart(4, '0') + '.pdf',
           image: { type: 'jpeg', quality: 0.94 },
-          html2canvas: { scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', windowWidth: 794, windowHeight: 1123, scrollX: 0, scrollY: 0 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: '#ffffff',
+            windowWidth: 794,
+            windowHeight: 1123,
+            scrollX: 0,
+            scrollY: 0,
+            logging: false
+          },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] }
-        }).from(documento.body).save();
+        }).from(contenido);
+
+        await procesoPdf.toCanvas();
+        const canvas = await procesoPdf.get('canvas');
+        if (!canvas || canvas.width < 100 || canvas.height < 100) {
+          throw new Error('La captura del informe quedó vacía.');
+        }
+
+        const contexto = canvas.getContext('2d');
+        if (!contexto) throw new Error('No fue posible validar la captura del informe.');
+        const muestra = contexto.getImageData(0, 0, canvas.width, canvas.height).data;
+        let pixelesConContenido = 0;
+        for (let i = 0; i < muestra.length; i += 1600) {
+          if (muestra[i] < 245 || muestra[i + 1] < 245 || muestra[i + 2] < 245) {
+            pixelesConContenido++;
+            if (pixelesConContenido >= 8) break;
+          }
+        }
+        if (pixelesConContenido < 8) {
+          throw new Error('El PDF no contiene información visible; se canceló la descarga.');
+        }
+
+        await procesoPdf.toPdf().save();
       } catch (error) {
         console.error('No fue posible descargar el PDF:', error);
         alert('No se pudo generar la descarga del PDF. Revisa que las dependencias estén instaladas e inténtalo nuevamente.');

@@ -27,6 +27,7 @@ export class AllItdComponent implements OnInit {
   itdsFiltrados: ItdListado[] = [];
   cargando = false;
   guardandoGestion = false;
+  descargandoItdId: string | null = null;
   editandoItdId: string | null = null;
   modoSeleccion = false;
   seleccionadosIds = new Set<string>();

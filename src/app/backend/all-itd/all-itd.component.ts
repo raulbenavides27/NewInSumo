@@ -493,15 +493,18 @@ export class AllItdComponent implements OnInit {
     if (iframe) {
       iframe.setAttribute('aria-hidden', 'true');
       iframe.tabIndex = -1;
+      // Mantener el iframe dentro del viewport para que html2canvas pueda medirlo
+      // y capturarlo; se vuelve invisible y queda detrás de la aplicación.
       iframe.style.position = 'fixed';
-      iframe.style.left = '-10000px';
+      iframe.style.left = '0';
       iframe.style.top = '0';
       iframe.style.width = '794px';
       iframe.style.height = '1123px';
       iframe.style.border = '0';
-      iframe.style.opacity = '1';
+      iframe.style.opacity = '0';
       iframe.style.pointerEvents = 'none';
       iframe.style.visibility = 'visible';
+      iframe.style.zIndex = '-1';
       document.body.appendChild(iframe);
     }
     const documento = ventana ? ventana.document : iframe!.contentDocument!;

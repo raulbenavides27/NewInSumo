@@ -482,14 +482,29 @@ export class AllItdComponent implements OnInit {
     if (accion === 'descargar' && this.descargandoItdId) return;
     if (accion === 'descargar') this.descargandoItdId = itd.id;
 
-    // La ventana se abre directamente desde el clic para evitar bloqueos del navegador.
-    const ventana = window.open('', '_blank');
-    if (!ventana) {
-      if (accion === 'descargar') this.descargandoItdId = null;
+    // La impresión usa una ventana; la descarga se procesa en un iframe fuera de pantalla.
+    const ventana = accion === 'imprimir' ? window.open('', '_blank') : null;
+    if (accion === 'imprimir' && !ventana) {
       alert('El navegador bloqueó la ventana del informe. Permite las ventanas emergentes e inténtalo nuevamente.');
       return;
     }
-    const documento = ventana.document;
+
+    const iframe = accion === 'descargar' ? document.createElement('iframe') : null;
+    if (iframe) {
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.tabIndex = -1;
+      iframe.style.position = 'fixed';
+      iframe.style.left = '-10000px';
+      iframe.style.top = '0';
+      iframe.style.width = '794px';
+      iframe.style.height = '1123px';
+      iframe.style.border = '0';
+      iframe.style.opacity = '1';
+      iframe.style.pointerEvents = 'none';
+      iframe.style.visibility = 'visible';
+      document.body.appendChild(iframe);
+    }
+    const documento = ventana ? ventana.document : iframe!.contentDocument!;
 
 
     const escapar = (valor: unknown): string =>
@@ -669,7 +684,8 @@ export class AllItdComponent implements OnInit {
         alert('No se pudo generar la descarga del PDF. Revisa que las dependencias estén instaladas e inténtalo nuevamente.');
       } finally {
         this.descargandoItdId = null;
-        ventana.close();
+        iframe?.remove();
+        ventana?.close();
       }
     };
 

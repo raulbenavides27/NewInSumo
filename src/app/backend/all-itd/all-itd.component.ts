@@ -671,7 +671,9 @@ export class AllItdComponent implements OnInit {
         );
         const modulo = await import('html2pdf.js');
         const html2pdf = (modulo as any).default || modulo;
-        // Evita descargar un PDF vacío: primero se captura el contenido y se valida el canvas.
+        // html2pdf captura el documento ya renderizado dentro del iframe.
+        // Validamos el DOM y el tamaño del canvas sin leer sus píxeles, ya que
+        // imágenes externas pueden bloquear getImageData por seguridad del navegador.
         const contenido = documento.body;
         if (!contenido || !contenido.innerText.trim() || !contenido.querySelector('table, h1, .empresa-header')) {
           throw new Error('El contenido del informe no está disponible para generar el PDF.');
@@ -702,24 +704,11 @@ export class AllItdComponent implements OnInit {
           throw new Error('La captura del informe quedó vacía.');
         }
 
-        const contexto = canvas.getContext('2d');
-        if (!contexto) throw new Error('No fue posible validar la captura del informe.');
-        const muestra = contexto.getImageData(0, 0, canvas.width, canvas.height).data;
-        let pixelesConContenido = 0;
-        for (let i = 0; i < muestra.length; i += 1600) {
-          if (muestra[i] < 245 || muestra[i + 1] < 245 || muestra[i + 2] < 245) {
-            pixelesConContenido++;
-            if (pixelesConContenido >= 8) break;
-          }
-        }
-        if (pixelesConContenido < 8) {
-          throw new Error('El PDF no contiene información visible; se canceló la descarga.');
-        }
-
         await procesoPdf.toPdf().save();
       } catch (error) {
         console.error('No fue posible descargar el PDF:', error);
-        alert('No se pudo generar la descarga del PDF. Revisa que las dependencias estén instaladas e inténtalo nuevamente.');
+        const detalle = error instanceof Error ? error.message : String(error || 'Error desconocido');
+        alert('No se pudo generar el PDF: ' + detalle);
       } finally {
         this.descargandoItdId = null;
         iframe?.remove();

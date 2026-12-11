@@ -479,28 +479,17 @@ export class AllItdComponent implements OnInit {
   }
 
   async generarPDF(itd: Itd, accion: 'imprimir' | 'descargar' = 'imprimir'): Promise<void> {
-    const iframe = accion === 'descargar' ? document.createElement('iframe') : null;
-    const ventana = accion === 'imprimir' ? window.open('', '_blank') : null;
+    if (accion === 'descargar' && this.descargandoItdId) return;
+    if (accion === 'descargar') this.descargandoItdId = itd.id;
 
-    if (accion === 'imprimir' && !ventana) {
+    // La ventana se abre directamente desde el clic para evitar bloqueos del navegador.
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+      if (accion === 'descargar') this.descargandoItdId = null;
       alert('El navegador bloqueó la ventana del informe. Permite las ventanas emergentes e inténtalo nuevamente.');
       return;
     }
-
-    if (iframe) {
-      iframe.style.position = 'fixed';
-      iframe.style.left = '0';
-      iframe.style.top = '0';
-      iframe.style.width = '210mm';
-      iframe.style.height = '297mm';
-      iframe.style.border = '0';
-      iframe.style.opacity = '0.01';
-      iframe.style.zIndex = '-1';
-      iframe.style.pointerEvents = 'none';
-      document.body.appendChild(iframe);
-    }
-
-    const documento = ventana ? ventana.document : iframe!.contentDocument!;
+    const documento = ventana.document;
 
 
     const escapar = (valor: unknown): string =>

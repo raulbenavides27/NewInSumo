@@ -704,7 +704,13 @@ export class AllItdComponent implements OnInit {
         await procesoPdf.toCanvas();
         const canvas = await procesoPdf.get('canvas');
         if (!canvas || canvas.width < 100 || canvas.height < 100) {
-          throw new Error('La captura del informe quedó vacía.');
+          const rect = contenido.getBoundingClientRect();
+          throw new Error(
+            'Captura vacía. Canvas: ' + (canvas ? canvas.width + 'x' + canvas.height : 'no creado') +
+            '. Documento: ' + rect.width + 'x' + rect.height +
+            '. Scroll: ' + contenido.scrollWidth + 'x' + contenido.scrollHeight +
+            '. Texto: ' + (contenido.innerText || '').length + ' caracteres.'
+          );
         }
 
         await procesoPdf.toPdf().save();

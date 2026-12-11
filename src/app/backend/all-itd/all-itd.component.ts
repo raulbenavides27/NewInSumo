@@ -651,6 +651,9 @@ export class AllItdComponent implements OnInit {
       }
 
       try {
+        await new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
         const modulo = await import('html2pdf.js');
         const html2pdf = (modulo as any).default || modulo;
         await html2pdf().set({
@@ -665,7 +668,8 @@ export class AllItdComponent implements OnInit {
         console.error('No fue posible descargar el PDF:', error);
         alert('No se pudo generar la descarga del PDF. Revisa que las dependencias estén instaladas e inténtalo nuevamente.');
       } finally {
-        iframe?.remove();
+        this.descargandoItdId = null;
+        ventana.close();
       }
     };
 

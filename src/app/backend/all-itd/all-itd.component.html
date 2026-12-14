@@ -6,7 +6,7 @@
 
     <ion-searchbar
       class="buscador-itd"
-      placeholder="Buscar folio, seller, documento, OC o producto"
+      placeholder="Buscar folio, seller, documento, pendiente, OC o producto"
       [(ngModel)]="searchTerm"
       (ionInput)="filterProperties()"
       debounce="150">
@@ -98,7 +98,7 @@
                 <strong>{{ itd.sellerNombre }}</strong>
                 <small>Seguimiento: {{ itd.numeroSeguimiento || '—' }}</small>
               </td>
-              <td class="col-documento">{{ itd.documento || '—' }}</td>
+              <td class="col-documento"><ng-container *ngIf="itd.documento && itd.documento.toString().trim(); else documentoPendiente">{{ itd.documento }}</ng-container><ng-template #documentoPendiente><ion-badge color="warning">Pendiente</ion-badge></ng-template></td>
               <td class="col-oc">{{ itd.ocPedido || '—' }}</td>
               <td class="celda-productos col-productos">
                 <div *ngFor="let producto of itd.productos">
@@ -195,7 +195,7 @@
           </div>
           <div class="dato-movil">
             <span>Documento / OC</span>
-            <strong>Doc.: {{ itd.documento || '—' }}</strong>
+            <strong>Doc.: <ng-container *ngIf="itd.documento && itd.documento.toString().trim(); else documentoPendienteMovil">{{ itd.documento }}</ng-container><ng-template #documentoPendienteMovil><ion-badge color="warning">Pendiente</ion-badge></ng-template></strong>
             <small>OC: {{ itd.ocPedido || '—' }}</small>
           </div>
           <div class="dato-movil dato-productos">

@@ -116,7 +116,8 @@ export class AllItdComponent implements OnInit {
       const coincideTexto = !termino || (
       String(itd.folio).toLowerCase().includes(termino) ||
       (itd.sellerNombre || '').toLowerCase().includes(termino) ||
-      (itd.documento || '').toLowerCase().includes(termino) ||
+      String(itd.documento ?? '').toLowerCase().includes(termino) ||
+      (!String(itd.documento ?? '').trim() && 'documento pendiente'.includes(termino)) ||
       (itd.ocPedido || '').toLowerCase().includes(termino) ||
       (itd.numeroSeguimiento || '').toLowerCase().includes(termino) ||
       (itd.productos || []).some(producto =>

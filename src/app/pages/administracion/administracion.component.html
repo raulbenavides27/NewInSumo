@@ -19,6 +19,49 @@
     </ion-card>
 
     <ng-container *ngIf="accesoPermitido">
+      <ion-segment [(ngModel)]="vistaAdministracion">
+        <ion-segment-button value="usuarios"><ion-label>Usuarios y permisos</ion-label></ion-segment-button>
+        <ion-segment-button value="invitaciones"><ion-label>Invitaciones</ion-label></ion-segment-button>
+      </ion-segment>
+      <ng-container *ngIf="vistaAdministracion === 'invitaciones'">
+        <ion-card>
+          <ion-card-header><ion-card-title>Nueva invitación</ion-card-title><ion-card-subtitle>Modo de prueba: no envía correos ni habilita cuentas.</ion-card-subtitle></ion-card-header>
+          <ion-card-content>
+            <ion-item><ion-label position="stacked">Correo autorizado</ion-label><ion-input type="email" [(ngModel)]="correoInvitacion"></ion-input></ion-item>
+            <ion-item><ion-label position="stacked">Rol asignado</ion-label><ion-select [(ngModel)]="rolInvitacion" interface="popover"><ion-select-option *ngFor="let rol of rolesInvitacion" [value]="rol">{{ rol }}</ion-select-option></ion-select></ion-item>
+            <ion-item><ion-label position="stacked">Vigencia en horas (1–720)</ion-label><ion-input type="number" min="1" max="720" [(ngModel)]="vigenciaInvitacion"></ion-input></ion-item>
+            <p>24 horas · 48 horas · 72 horas · 168 horas (7 días)</p>
+            <p>Permisos personalizados: heredar mantiene los permisos del rol.</p>
+            <div class="user-permission-list">
+              <div class="user-permission-row" *ngFor="let modulo of modulos">
+                <strong>{{ modulo.label }}</strong>
+                <div class="user-permission-actions">
+                  <div class="user-permission-action" *ngFor="let accion of acciones">
+                    <ion-label>{{ accion.label }}</ion-label>
+                    <ion-select interface="popover" [value]="permisoInvitacion(modulo.key, accion.key)" (ionChange)="cambiarPermisoInvitacion(modulo.key, accion.key, $any($event).detail.value)">
+                      <ion-select-option value="HEREDAR">Heredar</ion-select-option>
+                      <ion-select-option value="PERMITIR" [disabled]="modulo.key === 'administracion'">Permitir</ion-select-option>
+                      <ion-select-option value="DENEGAR">Denegar</ion-select-option>
+                    </ion-select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <ion-button expand="block" (click)="prepararInvitacion()">Preparar invitación de prueba</ion-button>
+          </ion-card-content>
+        </ion-card>
+        <ion-card>
+          <ion-card-header><ion-card-title>Borradores de invitación</ion-card-title><ion-card-subtitle>Temporales: se eliminan al recargar la página.</ion-card-subtitle></ion-card-header>
+          <ion-card-content>
+            <p *ngIf="!borradoresInvitacion.length">No hay borradores.</p>
+            <ion-item *ngFor="let invitacion of borradoresInvitacion">
+              <ion-label class="ion-text-wrap"><h2>{{ invitacion.email }}</h2><p>{{ invitacion.rol }} · {{ invitacion.horas }} horas</p></ion-label>
+              <ion-badge color="medium" slot="end">Borrador</ion-badge>
+            </ion-item>
+          </ion-card-content>
+        </ion-card>
+      </ng-container>
+      <ng-container *ngIf="vistaAdministracion === 'usuarios'">
       <ion-card>
         <ion-card-header>
           <ion-card-title>Usuarios y perfiles</ion-card-title>
@@ -155,6 +198,7 @@
           </section>
         </ion-card-content>
       </ion-card>
+      </ng-container>
     </ng-container>
   </ng-container>
   <ng-template #loading>

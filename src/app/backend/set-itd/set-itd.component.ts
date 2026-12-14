@@ -505,10 +505,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    if (!this.itd.documento?.toString().trim()) {
-      alert('Debe ingresar el número de documento.');
-      return false;
-    }
+    this.itd.documento = String(this.itd.documento ?? '').trim();
 
     if (!this.itd.sellerId) {
       alert('Debe seleccionar un Seller.');

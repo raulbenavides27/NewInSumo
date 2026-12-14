@@ -85,12 +85,16 @@
 
             <!-- FACTURA -->
             <ion-col size="4" class="datos-documento">
-              <ion-label>N.º Factura / Boleta</ion-label>
+              <ion-label>N.º Factura / Boleta / Guía</ion-label>
               <ion-input
                 fill="outline"
-                type="number"
+                type="text"
+                inputmode="numeric"
+                placeholder="Opcional"
+                [color]="itd.documento ? undefined : 'warning'"
                 [(ngModel)]="itd.documento">
               </ion-input>
+              <ion-note color="warning" *ngIf="!itd.documento || !itd.documento.toString().trim()">Documento pendiente. Puedes agregarlo después.</ion-note>
             </ion-col>
 
             <!-- SELLER -->

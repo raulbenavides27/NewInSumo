@@ -569,14 +569,18 @@
   }
 
   .tarjeta-cabecera {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 12px;
     padding-bottom: 14px;
     border-bottom: 1px solid #e7edf5;
   }
 
+  .tarjeta-cabecera > ion-badge {
+    white-space: nowrap;
+    justify-self: end;
+  }
   .folio-evidencias-movil h2 {
     margin: 0;
     color: #0645c5;
@@ -770,9 +774,10 @@
 }
 @media (max-width: 700px) {
   .datos-cierre-movil {
-    flex: 1 0 100%;
-    width: 100%;
-    margin-top: 8px;
+    grid-column: 1 / -1;
+    min-width: 0;
+    width: auto;
+    margin-top: 0;
     padding: 8px 10px;
     border-radius: 8px;
     background: #eef7f0;

@@ -12,6 +12,43 @@ import { FirestoreService } from 'src/app/services/firestore.service';
 })
 export class AdministracionComponent implements OnInit, OnDestroy {
   usuarios: Usuario[] = [];
+  vistaAdministracion: 'usuarios' | 'invitaciones' = 'usuarios';
+  correoInvitacion = '';
+  rolInvitacion: UsuarioRol = 'OPERADOR';
+  vigenciaInvitacion = 48;
+  permisosInvitacion: PermisosPersonalizados = {};
+  borradoresInvitacion: { email: string; rol: UsuarioRol; horas: number; permisos: PermisosPersonalizados }[] = [];
+  readonly rolesInvitacion: UsuarioRol[] = ['SUPERVISOR', 'OPERADOR', 'COMERCIAL'];
+
+  permisoInvitacion(modulo: PermisoModulo, accion: PermisoAccion): EstadoPermiso {
+    const valor = this.permisosInvitacion[modulo]?.[accion];
+    return valor == null ? 'HEREDAR' : valor ? 'PERMITIR' : 'DENEGAR';
+  }
+
+  cambiarPermisoInvitacion(modulo: PermisoModulo, accion: PermisoAccion, estado: EstadoPermiso): void {
+    this.permisosInvitacion = { ...this.permisosInvitacion, [modulo]: {
+      ...this.permisosInvitacion[modulo], [accion]: estado === 'HEREDAR' ? null : estado === 'PERMITIR'
+    } };
+  }
+
+  async prepararInvitacion(): Promise<void> {
+    if (!this.accesoPermitido) return;
+    const email = this.correoInvitacion.trim().toLowerCase();
+    const horas = Number(this.vigenciaInvitacion);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !Number.isInteger(horas) || horas < 1 || horas > 720 || !this.rolesInvitacion.includes(this.rolInvitacion)) {
+      await this.mostrarAlerta('Datos incompletos', 'Indica un correo válido, un rol permitido y una vigencia entre 1 y 720 horas.');
+      return;
+    }
+    if (this.usuarios.some(u => (u.email || '').toLowerCase() === email)) {
+      await this.mostrarAlerta('Usuario existente', 'Este correo ya está registrado.');
+      return;
+    }
+    this.borradoresInvitacion = [...this.borradoresInvitacion.filter(i => i.email !== email), {
+      email, rol: this.rolInvitacion, horas, permisos: JSON.parse(JSON.stringify(this.permisosInvitacion))
+    }];
+    this.correoInvitacion = '';
+    this.permisosInvitacion = {};
+  }
   usuarioActualUid = '';
   cargando = true;
   guardando = false;

@@ -91,10 +91,9 @@
                 type="text"
                 inputmode="numeric"
                 placeholder="Opcional"
-                [color]="itd.documento ? undefined : 'warning'"
                 [(ngModel)]="itd.documento">
               </ion-input>
-              <ion-note color="warning" *ngIf="!itd.documento || !itd.documento.toString().trim()">Documento pendiente. Puedes agregarlo después.</ion-note>
+              <ion-note color="medium" style="display:block;font-size:10px;line-height:1.2;margin-top:3px;white-space:nowrap" *ngIf="!itd.documento || !itd.documento.toString().trim()">Doc. pendiente</ion-note>
             </ion-col>
 
             <!-- SELLER -->

@@ -675,13 +675,28 @@ export class AllItdComponent implements OnInit {
         );
         const modulo = await import('html2pdf.js');
         const html2pdf = (modulo as any).default || modulo;
-        // html2pdf captura el documento ya renderizado dentro del iframe.
-        // Validamos el DOM y el tamaño del canvas sin leer sus píxeles, ya que
-        // imágenes externas pueden bloquear getImageData por seguridad del navegador.
-        const contenido = documento.body;
-        if (!contenido || !contenido.innerText.trim() || !contenido.querySelector('table, h1, .empresa-header')) {
-          throw new Error('El contenido del informe no está disponible para generar el PDF.');
+        // Capturar un elemento normal del documento principal, no el body de otro iframe.
+        const origen = documento.body;
+        if (!origen || !origen.innerText.trim()) {
+          throw new Error('El contenido del informe no está disponible.');
         }
+        const contenido = document.createElement('div');
+        contenido.className = 'itd-pdf-captura';
+        contenido.style.cssText = 'display:block;width:186mm;height:auto;min-height:1px;background:white;color:#171717;font:10pt/1.35 Arial,Helvetica,sans-serif;';
+        const estilos = document.createElement('style');
+        const css = documento.querySelector('style')?.textContent || '';
+        // Conservar las reglas del informe, limitadas al contenedor de captura.
+        estilos.textContent = css.split('@media screen')[0].replace(/@page\s*\{[^}]*\}/g, '').replace(/([^{}]+)\{([^{}]*)\}/g, (_m, selectores: string, reglas: string) =>
+          selectores.split(',').map(selector => {
+            const limpio = selector.trim();
+            return limpio === 'body' ? '.itd-pdf-captura' : '.itd-pdf-captura ' + limpio;
+          }).join(', ') + ' {' + reglas + '}'
+        );
+        contenido.appendChild(estilos);
+        Array.from(origen.children).forEach(nodo => contenido.appendChild(document.importNode(nodo, true)));
+        Array.from(contenido.querySelectorAll('img')).forEach((img, indice) => {
+          img.src = imagenes[indice]?.src || img.src;
+        });
 
         const procesoPdf = html2pdf().set({
           margin: [12, 12, 12, 12],
@@ -702,8 +717,8 @@ export class AllItdComponent implements OnInit {
           pagebreak: { mode: ['css', 'legacy'] }
         }).from(contenido);
 
-        await procesoPdf.toCanvas();
-        const canvas = await procesoPdf.get('canvas');
+        const captura = procesoPdf.toCanvas();
+        const canvas = await captura.get('canvas');
         if (!canvas || canvas.width < 100 || canvas.height < 100) {
           const rect = contenido.getBoundingClientRect();
           throw new Error(
@@ -714,7 +729,7 @@ export class AllItdComponent implements OnInit {
           );
         }
 
-        await procesoPdf.toPdf().save();
+        await captura.toPdf().save();
       } catch (error) {
         console.error('No fue posible descargar el PDF:', error);
         const detalle = error instanceof Error ? error.message : String(error || 'Error desconocido');

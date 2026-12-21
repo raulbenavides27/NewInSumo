@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Subscription } from 'rxjs';
+import { normalizarSku } from 'src/app/utils/formulario';
 import { FirestoreService } from 'src/app/services/firestore.service';
 
 interface ProductoCatalogo {
@@ -16,7 +17,7 @@ interface ProductoCatalogo {
   templateUrl: './productos.component.html',
   styleUrls: ['./productos.component.scss']
 })
-export class ProductosComponent implements OnInit {
+export class ProductosComponent implements OnInit, OnDestroy {
   productos: ProductoCatalogo[] = [];
   sku = '';
   descripcion = '';
@@ -26,28 +27,34 @@ export class ProductosComponent implements OnInit {
   mostrarFormulario = false;
   productoEditandoId: string | null = null;
   busqueda = '';
+  mensaje = '';
+  private paramsSub?: Subscription;
 
-  constructor(private firestore: FirestoreService, private route: ActivatedRoute) {}
+  constructor(private firestore: FirestoreService, private route: ActivatedRoute, private zone: NgZone) {}
 
-  async ngOnInit(): Promise<void> {
-    this.route.queryParamMap.subscribe(params => {
+  ngOnInit(): void {
+    this.paramsSub = this.route.queryParamMap.subscribe(params => {
       const skuInicial = params.get('sku') || '';
       if (skuInicial) this.sku = skuInicial;
       this.mostrarFormulario = params.get('crear') === '1';
     });
-    await this.cargarProductos();
   }
 
+  async ionViewWillEnter(): Promise<void> { await this.cargarProductos(); }
+
+  ngOnDestroy(): void { this.paramsSub?.unsubscribe(); }
+
   async cargarProductos(): Promise<void> {
+    if (this.cargando) return;
     this.cargando = true;
     try {
-      this.productos = await firstValueFrom(this.firestore.getCollection<ProductoCatalogo>('productos_catalogo'));
-      this.productos.sort((a, b) => a.sku.localeCompare(b.sku));
+      const productos = await this.firestore.getCollectionActualizada<ProductoCatalogo>('productos_catalogo');
+      this.zone.run(() => { this.productos = productos.sort((a, b) => a.sku.localeCompare(b.sku)); });
     } catch (error) {
       console.error('Error al cargar catálogo:', error);
-      alert('No fue posible cargar el catálogo de productos.');
+      alert('No fue posible actualizar el catálogo de productos.');
     } finally {
-      this.cargando = false;
+      this.zone.run(() => { this.cargando = false; });
     }
   }
 
@@ -57,6 +64,11 @@ export class ProductosComponent implements OnInit {
   }
 
   nuevoProducto(): void {
+    if (this.guardando) return;
+    this.limpiarFormulario();
+  }
+
+  private limpiarFormulario(): void {
     this.sku = '';
     this.descripcion = '';
     this.bodega = '';
@@ -65,6 +77,8 @@ export class ProductosComponent implements OnInit {
   }
 
   editarProducto(producto: ProductoCatalogo): void {
+    if (this.guardando) return;
+    this.mensaje = '';
     this.sku = producto.sku;
     this.descripcion = producto.descripcion;
     this.bodega = producto.bodega || '';
@@ -73,6 +87,8 @@ export class ProductosComponent implements OnInit {
   }
 
   async guardarProducto(): Promise<void> {
+    if (this.guardando || this.cargando) return;
+    this.mensaje = '';
     const sku = this.sku.trim();
     const descripcion = this.descripcion.trim();
     const bodega = this.bodega.trim();
@@ -80,29 +96,35 @@ export class ProductosComponent implements OnInit {
       alert('Ingresa el SKU y la descripción del producto.');
       return;
     }
-    if (this.guardando) return;
     this.guardando = true;
     try {
-      const existente = this.productos.find(p => p.sku.trim().toLowerCase() === sku.toLowerCase() && p.id !== this.productoEditandoId);
+      const catalogo = await this.firestore.getCollectionActualizada<ProductoCatalogo>('productos_catalogo');
+      this.productos = catalogo.sort((a, b) => a.sku.localeCompare(b.sku));
+      const existente = catalogo.find(p => normalizarSku(p.sku) === normalizarSku(sku) && p.id !== this.productoEditandoId);
       if (existente) {
         alert('Este SKU ya está registrado en el catálogo. Busca el producto existente o utiliza otro SKU.');
         return;
-      } else if (this.productoEditandoId) {
-        await this.firestore.updateDoc<ProductoCatalogo>({ sku, descripcion, bodega }, 'productos_catalogo', this.productoEditandoId);
-      } else {
-        const id = this.firestore.getId();
-        await this.firestore.createDoc<ProductoCatalogo>({ id, sku, descripcion, bodega, fechaCreacion: new Date() }, 'productos_catalogo', id);
       }
-      alert('Producto guardado correctamente.');
-      this.mostrarFormulario = false;
-      this.productoEditandoId = null;
-      this.bodega = '';
+      const id = this.productoEditandoId || this.firestore.getId();
+      const anterior = catalogo.find(p => p.id === id);
+      const producto: ProductoCatalogo = { ...anterior, id, sku, descripcion, bodega, fechaCreacion: anterior?.fechaCreacion || new Date() };
+      if (this.productoEditandoId) {
+        await this.firestore.updateDoc<ProductoCatalogo>({ sku, descripcion, bodega }, 'productos_catalogo', id);
+      } else {
+        await this.firestore.createDoc<ProductoCatalogo>(producto, 'productos_catalogo', id);
+      }
+      // Reflejar la escritura confirmada incluso si falla la actualización posterior.
+      this.zone.run(() => {
+        this.productos = [...this.productos.filter(p => p.id !== id), producto].sort((a, b) => a.sku.localeCompare(b.sku));
+        this.limpiarFormulario();
+        this.mensaje = 'Producto guardado correctamente. Puedes ingresar otro.';
+      });
       await this.cargarProductos();
     } catch (error) {
       console.error('Error al guardar producto:', error);
       alert('No fue posible guardar el producto.');
     } finally {
-      this.guardando = false;
+      this.zone.run(() => { this.guardando = false; });
     }
   }
 }

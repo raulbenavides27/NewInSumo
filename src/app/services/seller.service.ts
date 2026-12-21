@@ -31,6 +31,11 @@ export class SellerService {
       );
   }
 
+  async getAllActualizado(): Promise<Seller[]> {
+    const sellers = await this.firestoreService.getCollectionActualizada<Seller>(this.collection);
+    return sellers.map(seller => ({ ...seller, fechaCreacion: this.convertirFecha(seller.fechaCreacion) }));
+  }
+
   getById(id: string): Observable<Seller | undefined> {
     return this.firestoreService
       .getDoc<Seller>(

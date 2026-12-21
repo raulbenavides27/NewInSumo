@@ -18,6 +18,10 @@ export class GestionItdService {
     return this.firestoreService.getCollection<HistorialItd>(this.collection);
   }
 
+  getAllActualizado(): Promise<HistorialItd[]> {
+    return this.firestoreService.getCollectionActualizada<HistorialItd>(this.collection);
+  }
+
   create(gestion: HistorialItd): Promise<void> {
     const id = this.firestoreService.getId();
 

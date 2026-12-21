@@ -31,7 +31,7 @@
         <h1>Registro y seguimiento de ITD</h1>
         <p>Consulta los registros y actualiza su gestión.</p>
       </div>
-      <ion-button fill="outline" (click)="cargarITDs()" [disabled]="cargando" aria-label="Actualizar listado ITD">
+      <ion-button fill="outline" (click)="cargarITDs()" [disabled]="cargando || guardandoGestion" aria-label="Actualizar listado ITD">
         <ion-icon name="refresh-outline" slot="start"></ion-icon>
         {{ cargando ? 'Actualizando...' : 'Actualizar' }}
       </ion-button>
@@ -285,7 +285,7 @@
         </div>
       </div>
       <div class="acciones-gestion">
-        <ion-button [disabled]="guardandoGestion" (click)="guardarGestion(itd)">
+        <ion-button [disabled]="guardandoGestion || cargando" (click)="guardarGestion(itd)">
           <ion-spinner *ngIf="guardandoGestion" name="crescent"></ion-spinner>
           <ion-icon *ngIf="!guardandoGestion" slot="start" name="save-outline"></ion-icon>
           Guardar gestión

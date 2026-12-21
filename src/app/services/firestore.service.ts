@@ -79,6 +79,21 @@ export class FirestoreService {
   }
 
   /**
+   * Lectura puntual confirmada por el servidor, para refrescar listas tras escribir.
+   * No usa la primera emisión de una suscripción (que podría corresponder a caché).
+   * Los consumidores de getCollection/getDoc conservan sus suscripciones en tiempo real.
+   */
+  async getCollectionActualizada<T extends firebase.firestore.DocumentData>(path: string): Promise<T[]> {
+    const snapshot = await this.database.collection<T>(path).ref.get({ source: 'server' });
+    return snapshot.docs.map(documento => ({ ...documento.data(), id: documento.id } as T));
+  }
+
+  async getDocActualizado<T extends firebase.firestore.DocumentData>(path: string, id: string): Promise<T | undefined> {
+    const snapshot = await this.database.collection<T>(path).doc(id).ref.get({ source: 'server' });
+    return snapshot.data();
+  }
+
+  /**
    * Generar ID aleatorio de Firestore.
    */
   getId(): string {

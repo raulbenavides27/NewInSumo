@@ -530,5 +530,11 @@ ion-button::part(native) {
   }
 }
 
-/* Estado de búsqueda del catálogo asociado al SKU */
-.campo-sku .producto-buscando,.campo-sku .producto-encontrado,.producto-no-encontrado small{display:block;margin:5px 2px;font-size:12px}.campo-sku .producto-buscando{color:#64748b}.campo-sku .producto-encontrado{color:#16804a}.producto-no-encontrado{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 8px;margin-top:5px;border-radius:7px;background:#fff4e5;color:#945500}.producto-no-encontrado ion-button{margin:0}
+/* Estado del SKU: separado de la fila de inputs en escritorio y móvil. */
+.producto-principal { align-items: flex-start; }
+.producto-consulta { min-height: 20px; margin-top: 4px; min-width: 0; }
+.producto-consulta small { display: block; margin: 2px 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.producto-buscando { color: #475569; }
+.producto-encontrado { color: #16804a; }
+.producto-no-encontrado { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 5px 8px; border-radius: 7px; background: #fff4e5; color: #945500; }
+.producto-no-encontrado ion-button { margin: 0; flex-shrink: 0; }

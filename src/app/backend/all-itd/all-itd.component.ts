@@ -1,7 +1,6 @@
 import { ApplicationRef, ChangeDetectorRef, Component, NgZone, OnInit } from '@angular/core';
 import { MenuController } from '@ionic/angular';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 
 import {
   EstadoGestionItd,
@@ -60,13 +59,14 @@ export class AllItdComponent implements OnInit {
     await this.cargarITDs();
   }
 
-  async cargarITDs(): Promise<void> {
+  async cargarITDs(): Promise<boolean> {
+    if (this.cargando) return false;
     this.cargando = true;
 
     try {
       const [registros, gestiones] = await Promise.all([
-        firstValueFrom(this.firestoreService.getCollection<Itd>('itds')),
-        firstValueFrom(this.gestionItdService.getAll())
+        this.firestoreService.getCollectionActualizada<Itd>('itds'),
+        this.gestionItdService.getAllActualizado()
       ]);
 
       const ultimaGestionPorItd = new Map<string, HistorialItd>();
@@ -96,9 +96,11 @@ export class AllItdComponent implements OnInit {
         this.filterProperties();
         this.changeDetector.detectChanges();
       });
+      return true;
     } catch (error) {
       console.error('Error al cargar los ITD:', error);
-      alert('No fue posible cargar el registro de ITD.');
+      alert('No fue posible actualizar el registro de ITD. Se mantienen los datos disponibles.');
+      return false;
     } finally {
       this.ngZone.run(() => {
         this.cargando = false;
@@ -150,6 +152,7 @@ export class AllItdComponent implements OnInit {
   }
 
   async guardarGestion(itd: ItdListado): Promise<void> {
+    if (this.guardandoGestion || this.cargando) return;
     const compensacion = Number(this.gestionForm.compensacion);
 
     if (!Number.isFinite(compensacion) || compensacion < 0 || compensacion > 100) {
@@ -161,7 +164,7 @@ export class AllItdComponent implements OnInit {
 
     try {
       const usuario = await this.firebaseAuth.auth.currentUser;
-      await this.gestionItdService.create({
+      const gestion: HistorialItd = {
         id: '',
         itdId: itd.id,
         fechaGestion: new Date(),
@@ -170,11 +173,16 @@ export class AllItdComponent implements OnInit {
         estadoGestion: this.gestionForm.estadoGestion,
         responsableGestion: usuario?.email || 'Usuario',
         cargoGestion: ''
-      });
+      };
+      await this.gestionItdService.create(gestion);
 
-      this.cancelarGestion();
-      await this.cargarITDs();
-      alert('La gestión del ITD se guardó correctamente.');
+      this.ngZone.run(() => {
+        this.itds = this.itds.map(registro => registro.id === itd.id ? { ...registro, ultimaGestion: gestion } : registro);
+        this.cancelarGestion();
+        this.filterProperties();
+      });
+      const actualizado = await this.cargarITDs();
+      alert(actualizado ? 'La gestión del ITD se guardó correctamente.' : 'La gestión se guardó; no fue posible volver a consultar el listado. Se muestra el cambio confirmado.');
     } catch (error) {
       console.error('Error al guardar la gestión del ITD:', error);
       alert('No fue posible guardar la gestión. Inténtalo nuevamente.');

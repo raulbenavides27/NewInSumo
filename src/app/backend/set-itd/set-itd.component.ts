@@ -545,7 +545,12 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   async cancelar(): Promise<void> {
-    if (this.modoEdicion) { await this.router.navigate(['/all-itd']); return; }
+    if (this.cargando) return;
+    if (this.modoEdicion) {
+      if (!window.confirm('¿Cancelar la edición y volver al listado? Los cambios no guardados se perderán.')) return;
+      await this.router.navigate(['/all-itd']);
+      return;
+    }
     await this.prepararNuevoItd();
   }
 

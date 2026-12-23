@@ -143,6 +143,10 @@ ion-button::part(native) {
   min-width: 0;
 }
 
+.producto-principal {
+  align-items: flex-start;
+}
+
 .producto-secundario {
   margin-top: 12px;
 }

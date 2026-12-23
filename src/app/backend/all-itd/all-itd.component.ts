@@ -448,11 +448,6 @@ export class AllItdComponent implements OnInit {
     const escapar = (valor: unknown): string => String(valor ?? '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    const fecha = (valor: string): string => {
-      if (!valor) return '';
-      const partes = valor.split('-');
-      return partes.length === 3 ? partes[2] + '-' + partes[1] + '-' + partes[0] : escapar(valor);
-    };
     const paginas = await Promise.all(registros.map(async (itd, indice) => {
       const filas = (itd.productos || []).map(producto =>
         '<tr><td>' + escapar(producto.sku) + '</td><td>' + escapar(producto.descripcion) + '</td><td>' + escapar(producto.cantidad) + '</td><td>' + escapar(itd.documento) + '</td><td>' + escapar(itd.ocPedido) + '</td><td>' + escapar(itd.numeroSeguimiento) + '</td><td>' + escapar(producto.estadoProducto) + '</td></tr>'
@@ -463,7 +458,7 @@ export class AllItdComponent implements OnInit {
       return '<section class="informe ' + (indice ? 'salto-pagina' : '') + '">' +
         '<header class="empresa-header"><div class="identidad-empresa"><img src="assets/imgs/logo-alcazar.webp" alt="Alcázar"><div><strong>Comercial Coyahue SpA</strong><span>RUT: 78.644.350-4</span><small>Marca: Alcázar</small></div></div><div class="datos-itd"><span>' + escapar(this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL')) + '</span><strong>Folio: ' + escapar(String(itd.folio).padStart(4, '0')) + '</strong></div></header>' +
         '<p><strong>Atención a ' + escapar(itd.sellerNombre) + '</strong></p><h1>Informe de recepción de producto</h1>' +
-        '<p>Fecha de recepción: ' + escapar(fecha(itd.fechaRecepcion || itd.fechaDeclarada || '')) + '</p>' +
+        '<p>Fecha de recepción: ' + escapar(this.fechaRecepcion(itd)) + '</p>' +
         '<table><thead><tr><th>SKU</th><th>Descripción</th><th>Cantidad</th><th>Documento</th><th>OC / Pedido</th><th>N.º Seguimiento</th><th>Estado</th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<p>Esto corresponde a una devolución realizada por: <strong>' + escapar(itd.sellerNombre) + '</strong></p>' +
         '<h2>Detalle del estado</h2><p class="detalle">' + escapar(itd.detalleEstado || 'Sin detalle informado.') + '</p>' + galeria +
@@ -519,13 +514,6 @@ export class AllItdComponent implements OnInit {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 
-    const fecha = (valor: string): string => {
-      if (!valor) return '';
-      const partes = valor.split('-');
-      return partes.length === 3
-        ? `${partes[2]}-${partes[1]}-${partes[0]}`
-        : escapar(valor);
-    };
 
     const estadoProducto = (estado: string): string => {
       switch (estado) {
@@ -636,7 +624,7 @@ export class AllItdComponent implements OnInit {
         </header>
         <div class="destinatario">Atención a ${escapar(itd.sellerNombre)}</div>
         <h1>Informe de recepción de producto</h1>
-        <p class="fecha-recepcion">Fecha de recepción: ${escapar(fecha(itd.fechaRecepcion || itd.fechaDeclarada || ''))}</p>
+        <p class="fecha-recepcion">Fecha de recepción: ${escapar(this.fechaRecepcion(itd))}</p>
         <table>
           <thead><tr><th>SKU</th><th>Descripción</th><th>Cantidad</th><th>Documento</th><th>OC / Pedido</th><th>N.º Seguimiento</th><th>Obs.</th></tr></thead>
           <tbody>${productos}</tbody>

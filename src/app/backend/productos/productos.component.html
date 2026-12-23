@@ -1,26 +1,27 @@
 <ion-header>
   <ion-toolbar color="primary">
     <ion-title>Catálogo de productos</ion-title>
-    <ion-buttons slot="end"><ion-button (click)="cargarProductos()" [disabled]="cargando"><ion-icon name="refresh-outline"></ion-icon></ion-button></ion-buttons>
+    <ion-buttons slot="end"><ion-button (click)="cargarProductos()" [disabled]="cargando || guardando"><ion-icon name="refresh-outline"></ion-icon></ion-button></ion-buttons>
   </ion-toolbar>
 </ion-header>
 <ion-content class="ion-padding">
   <div class="productos-encabezado">
     <div><h1>Productos</h1><p>Catálogo central para asociar SKU y descripciones en los ITD.</p></div>
-    <ion-button (click)="nuevoProducto()"><ion-icon name="add-outline" slot="start"></ion-icon>Nuevo producto</ion-button>
+    <ion-button (click)="nuevoProducto()" [disabled]="guardando"><ion-icon name="add-outline" slot="start"></ion-icon>Nuevo producto</ion-button>
   </div>
   <ion-card *ngIf="mostrarFormulario">
-    <ion-card-header><ion-card-title>Registro de producto</ion-card-title></ion-card-header>
+    <ion-card-header><ion-card-title>{{ productoEditandoId ? 'Editar producto' : 'Registro de producto' }}</ion-card-title></ion-card-header>
     <ion-card-content>
-      <ion-item><ion-label position="stacked">SKU</ion-label><ion-input [(ngModel)]="sku" placeholder="Ingresa el SKU"></ion-input></ion-item>
-      <ion-item><ion-label position="stacked">Descripción</ion-label><ion-input [(ngModel)]="descripcion" placeholder="Descripción del producto"></ion-input></ion-item>
-      <ion-item><ion-label position="stacked">Bodega asociada</ion-label><ion-input [(ngModel)]="bodega" placeholder="Ej. Bodega Lampa, Temuco..."></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">SKU</ion-label><ion-input [(ngModel)]="sku" [disabled]="guardando" placeholder="Ingresa el SKU"></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">Descripción</ion-label><ion-input [(ngModel)]="descripcion" [disabled]="guardando" placeholder="Descripción del producto"></ion-input></ion-item>
+      <ion-item><ion-label position="stacked">Bodega asociada</ion-label><ion-input [(ngModel)]="bodega" [disabled]="guardando" placeholder="Ej. Bodega Lampa, Temuco..."></ion-input></ion-item>
       <div class="acciones-formulario">
-        <ion-button (click)="guardarProducto()" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar producto' }}</ion-button>
-        <ion-button fill="outline" color="medium" (click)="mostrarFormulario=false">Cancelar</ion-button>
+        <ion-button (click)="guardarProducto()" [disabled]="guardando || cargando">{{ guardando ? 'Guardando...' : 'Guardar producto' }}</ion-button>
+        <ion-button fill="outline" color="medium" (click)="mostrarFormulario=false" [disabled]="guardando">Cancelar</ion-button>
       </div>
     </ion-card-content>
   </ion-card>
+  <p class="mensaje-guardado" *ngIf="mensaje" role="status">{{ mensaje }}</p>
   <ion-searchbar [(ngModel)]="busqueda" placeholder="Buscar por SKU, descripción o bodega"></ion-searchbar>
   <div *ngIf="cargando" class="estado-vacio"><ion-spinner></ion-spinner><p>Cargando productos...</p></div>
 
@@ -39,7 +40,7 @@
           <td class="sku-producto">{{ producto.sku }}</td>
           <td>{{ producto.descripcion }}</td>
           <td>{{ producto.bodega || 'Sin asignar' }}</td>
-          <td class="acciones-producto"><ion-button fill="clear" size="small" (click)="editarProducto(producto)">Editar</ion-button></td>
+          <td class="acciones-producto"><ion-button fill="clear" size="small" (click)="editarProducto(producto)" [disabled]="guardando">Editar</ion-button></td>
         </tr>
       </tbody>
     </table>

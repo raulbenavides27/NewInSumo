@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { normalizarCargo } from 'src/app/utils/formulario';
 import { AlertController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { Usuario, UsuarioRol, UsuarioEstado, PermisosPersonalizados, PermisoModulo, PermisoAccion, EstadoPermiso, PermisosSistema, RolPermisos } from 'src/app/models/usuario.model';
@@ -86,7 +87,8 @@ export class AdministracionComponent implements OnInit, OnDestroy {
   constructor(
     private auth: FirebaseauthService,
     private firestore: FirestoreService,
-    private alertController: AlertController
+    private alertController: AlertController,
+    private zone: NgZone
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -109,8 +111,9 @@ export class AdministracionComponent implements OnInit, OnDestroy {
 
   private cargarUsuarios(): void {
     this.usuariosSub = this.firestore.getCollection<Usuario>('usuarios')
-      .subscribe(usuarios => {
-        this.usuarios = usuarios.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+      .subscribe(usuarios => this.zone.run(() => {
+        this.usuarios = usuarios.map(usuario => ({ ...usuario, cargo: normalizarCargo(usuario.cargo) }))
+          .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
         if (this.usuarioPermisosUid) {
           const usuario = this.usuarios.find(item => item.uid === this.usuarioPermisosUid);
           this.permisosUsuarioEditando = usuario?.permisosPersonalizados
@@ -118,7 +121,7 @@ export class AdministracionComponent implements OnInit, OnDestroy {
             : {};
         }
         this.cargando = false;
-      }, error => {
+      }), error => {
         console.error('No fue posible cargar usuarios:', error);
         this.cargando = false;
       });
@@ -126,16 +129,16 @@ export class AdministracionComponent implements OnInit, OnDestroy {
 
   private cargarRolesConfigurados(): void {
     this.rolesSub = this.firestore.getCollection<RolPermisos>('roles')
-      .subscribe(roles => {
+      .subscribe(roles => this.zone.run(() => {
         this.rolesConfigurados = roles;
         this.cargarPermisosRol(this.rolSeleccionado);
-      }, error => {
+      }), error => {
         console.error('No fue posible cargar la configuración de roles:', error);
       });
   }
 
   editar(usuario: Usuario): void {
-    this.usuarioEditando = { ...usuario };
+    this.usuarioEditando = { ...usuario, cargo: normalizarCargo(usuario.cargo) };
   }
 
   cancelarEdicion(): void {
@@ -178,6 +181,11 @@ export class AdministracionComponent implements OnInit, OnDestroy {
           this.rolSeleccionado
         );
       }
+      this.zone.run(() => {
+        const guardado = { ...configuracion, id: existente?.id || configuracion.nombre };
+        this.rolesConfigurados = [...this.rolesConfigurados.filter(item => item.nombre !== configuracion.nombre), guardado];
+        if (this.rolSeleccionado === configuracion.nombre) this.cargarPermisosRol(configuracion.nombre);
+      });
       await this.mostrarAlerta('Permisos guardados', 'La configuración del rol fue actualizada.');
     } catch (error) {
       console.error('Error guardando permisos del rol:', error);
@@ -214,11 +222,17 @@ export class AdministracionComponent implements OnInit, OnDestroy {
     if (!this.usuarioPermisosUid || this.guardandoPermisos) return;
     this.guardandoPermisos = true;
     try {
+      const uid = this.usuarioPermisosUid;
+      const permisos = JSON.parse(JSON.stringify(this.permisosUsuarioEditando)) as PermisosPersonalizados;
       await this.firestore.updateDoc<Usuario>(
-        { permisosPersonalizados: this.permisosUsuarioEditando },
+        { permisosPersonalizados: permisos },
         'usuarios',
-        this.usuarioPermisosUid
+        uid
       );
+      this.zone.run(() => {
+        this.usuarios = this.usuarios.map(usuario => usuario.uid === uid ? { ...usuario, permisosPersonalizados: permisos } : usuario);
+        if (this.usuarioPermisosUid === uid) this.cargarPermisosUsuario(uid);
+      });
       await this.mostrarAlerta('Permisos guardados', 'Las excepciones individuales fueron actualizadas.');
     } catch (error) {
       console.error('Error guardando permisos del usuario:', error);
@@ -238,12 +252,12 @@ export class AdministracionComponent implements OnInit, OnDestroy {
     this.guardando = true;
     try {
       const { uid, rol, cargo, area, estado } = this.usuarioEditando;
-      await this.firestore.updateDoc<Usuario>(
-        { rol, cargo: cargo.trim(), area: area.trim(), estado },
-        'usuarios',
-        uid
-      );
-      this.usuarioEditando = null;
+      const cambios = { rol, cargo: normalizarCargo(cargo.trim()), area: area.trim(), estado };
+      await this.firestore.updateDoc<Usuario>(cambios, 'usuarios', uid);
+      this.zone.run(() => {
+        this.usuarios = this.usuarios.map(usuario => usuario.uid === uid ? { ...usuario, ...cambios } : usuario);
+        this.usuarioEditando = null;
+      });
       await this.mostrarAlerta('Cambios guardados', 'El perfil del usuario fue actualizado.');
     } catch (error) {
       console.error('Error actualizando perfil:', error);

@@ -40,7 +40,8 @@
       <ion-card-header>
 
         <ion-button
-          *ngIf="enableLista"
+          *ngIf="!enableNuevo"
+          [disabled]="guardando || cambiandoEstado"
           (click)="nuevoSeller()">
 
           <ion-icon name="add"></ion-icon>
@@ -53,6 +54,7 @@
 
         <ion-button
           *ngIf="enableNuevo"
+          [disabled]="guardando || cambiandoEstado"
           (click)="cancelar()">
 
           <ion-icon name="close"></ion-icon>
@@ -67,7 +69,7 @@
 
       <!-- FORMULARIO -->
 
-      <ion-card-content *ngIf="enableNuevo">
+      <ion-card-content *ngIf="enableNuevo" [attr.inert]="guardando || cambiandoEstado ? '' : null">
 
         <h2>
 
@@ -165,9 +167,10 @@
 
         <ion-button
           expand="block"
+          [disabled]="guardando || cambiandoEstado"
           (click)="guardarSeller()">
 
-          {{ editando ? 'Actualizar Seller' : 'Guardar Seller' }}
+          {{ guardando ? 'Guardando...' : editando ? 'Actualizar Seller' : 'Guardar Seller' }}
 
         </ion-button>
 
@@ -226,8 +229,9 @@
                 <ion-col size="2">
 
                   <ion-select
-                    [(ngModel)]="seller.estado"
-                    (ionChange)="cambiarEstado(seller, seller.estado)">
+                    [value]="seller.estado"
+                    [disabled]="guardando || cambiandoEstado"
+                    (ionChange)="cambiarEstado(seller, $event)">
 
                     <ion-select-option value="ACTIVO">
                       ACTIVO
@@ -257,7 +261,7 @@
 
                   <ion-button
                     size="small"
-                    (click)="editarSeller(seller)">
+                    [disabled]="guardando || cambiandoEstado" (click)="editarSeller(seller)">
 
                     Editar
 
@@ -330,7 +334,7 @@
 
             <ion-button
               expand="block"
-              (click)="editarSeller(seller)">
+              [disabled]="guardando || cambiandoEstado" (click)="editarSeller(seller)">
 
               Editar
 

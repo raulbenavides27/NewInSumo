@@ -1,7 +1,9 @@
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Subscription } from 'rxjs';
+import { ConsultaSku, estadoConsultaSku, normalizarCargo, normalizarSku } from 'src/app/utils/formulario';
+import { fechaRecepcionRegistrada, normalizarFechaRecepcion } from 'src/app/utils/fechas-itd';
 
 import { HistorialItd, Itd, ItdProducto } from 'src/app/models/itd.model';
 import { Seller } from 'src/app/models/seller.model';
@@ -37,8 +39,10 @@ export class SetItdComponent implements OnInit, OnDestroy {
   cargando = false;
   progresoCarga = 0;
   estadoOperacion = '';
-  productosNoEncontrados = new Set<number>();
-  buscandoProducto = new Set<number>();
+  private consultasSku = new Map<ItdProducto, ConsultaSku>();
+  private pendientesCatalogo = new Set<ItdProducto>();
+  private sellersSub?: Subscription;
+  private vistaActiva = false;
   modoEdicion = false;
   motivoEdicion = '';
   private uidActual = '';
@@ -55,23 +59,45 @@ export class SetItdComponent implements OnInit, OnDestroy {
     private readonly firestorageService: FirestorageService
   ) {}
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     this.cargarSellers();
-    await this.cargarResponsable();
-    const idEdicion = this.route.snapshot.queryParamMap.get('editar');
-    if (idEdicion) {
-      await this.cargarItdParaEditar(idEdicion);
-    } else {
-      await this.cargarSiguienteFolio();
+  }
+
+  async ionViewWillEnter(): Promise<void> {
+    this.vistaActiva = true;
+    if (this.cargando) return;
+    this.cargando = true;
+    this.estadoOperacion = 'Actualizando formulario...';
+    try {
+      const idEdicion = this.route.snapshot.queryParamMap.get('editar');
+      if (idEdicion) {
+        // Conserva una edición abierta, pero no reutiliza otro ITD en la página cacheada.
+        if (this.modoEdicion && this.itd.id === idEdicion) return;
+        this.limpiarFormulario();
+        await this.cargarResponsable();
+        await this.cargarItdParaEditar(idEdicion);
+      } else {
+        if (this.modoEdicion) this.limpiarFormulario();
+        await this.cargarResponsable();
+        await this.cargarSiguienteFolio();
+      }
+    } finally {
+      this.cargando = false;
+      this.estadoOperacion = '';
     }
   }
 
+  ionViewWillLeave(): void { this.vistaActiva = false; }
+
   ngOnDestroy(): void {
+    this.sellersSub?.unsubscribe();
     this.liberarVistasPrevias();
+    this.consultasSku.clear();
+    this.pendientesCatalogo.clear();
   }
 
   private cargarSellers(): void {
-    this.sellerService.getAll().subscribe({
+    this.sellersSub = this.sellerService.getAll().subscribe({
       next: (sellers: Seller[]) => {
         this.sellers = sellers
           .filter(seller => seller.estado === 'ACTIVO')
@@ -86,6 +112,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   private async cargarResponsable(): Promise<void> {
+    this.uidActual = this.nombreUsuarioActual = this.cargoUsuarioActual = this.rolUsuarioActual = '';
     try {
       const uid = await this.firebaseauthService.getUid();
       this.uidActual = uid || '';
@@ -96,9 +123,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
         return;
       }
 
-      const usuario = await firstValueFrom(
-        this.firestoreService.getDoc<Usuario>('usuarios', uid)
-      );
+      const usuario = await this.firestoreService.getDocActualizado<Usuario>('usuarios', uid);
 
       if (!usuario) {
         this.itd.responsableCreacion = '';
@@ -107,10 +132,10 @@ export class SetItdComponent implements OnInit, OnDestroy {
       }
 
       this.nombreUsuarioActual = usuario.nombre || '';
-      this.cargoUsuarioActual = usuario.cargo || '';
+      this.cargoUsuarioActual = normalizarCargo(usuario.cargo);
       this.rolUsuarioActual = usuario.rol || '';
       this.itd.responsableCreacion = usuario.nombre || '';
-      this.itd.cargoCreacion = usuario.cargo || 'Sin cargo asignado';
+      this.itd.cargoCreacion = this.cargoUsuarioActual || 'Sin cargo asignado';
     } catch (error) {
       console.error('Error al cargar responsable:', error);
       this.itd.responsableCreacion = '';
@@ -118,11 +143,9 @@ export class SetItdComponent implements OnInit, OnDestroy {
     }
   }
 
-  private async cargarSiguienteFolio(): Promise<void> {
+  private async cargarSiguienteFolio(): Promise<boolean> {
     try {
-      const itds = await firstValueFrom(
-        this.firestoreService.getCollection<Itd>('itds')
-      );
+      const itds = await this.firestoreService.getCollectionActualizada<Itd>('itds');
 
       const folios = itds
         .map(itd => Number(itd.folio))
@@ -131,10 +154,12 @@ export class SetItdComponent implements OnInit, OnDestroy {
       this.itd.folio = folios.length
         ? Math.max(...folios) + 1
         : 1;
+      return true;
     } catch (error) {
       console.error('Error al obtener el siguiente folio:', error);
-      this.itd.folio = 1;
-      alert('No fue posible consultar los ITD existentes. Se utilizará temporalmente el folio 01.');
+      this.itd.folio = 0;
+      alert('No fue posible obtener el próximo folio. Revisa la conexión antes de guardar.');
+      return false;
     }
   }
 
@@ -197,45 +222,89 @@ export class SetItdComponent implements OnInit, OnDestroy {
     this.itd.sellerCodigo = seller.codigo;
   }
 
+  estadoSku(producto: ItdProducto) {
+    return estadoConsultaSku(producto.sku, this.consultasSku.get(producto));
+  }
+
+  cambioSku(producto: ItdProducto, sku: string | null | undefined): void {
+    const anterior = normalizarSku(producto.sku);
+    producto.sku = sku || '';
+    if (anterior !== normalizarSku(producto.sku)) {
+      const previa = this.consultasSku.get(producto);
+      // No arrastrar una descripción autocompletada a un SKU distinto; conservar la manual.
+      if (previa?.estado === 'encontrado' && producto.descripcion === previa.descripcion) producto.descripcion = '';
+      this.consultasSku.delete(producto);
+      this.pendientesCatalogo.delete(producto);
+    }
+  }
+
   async buscarProductoCatalogo(index: number): Promise<void> {
     const productoItd = this.itd.productos[index];
-    const sku = (productoItd?.sku || '').trim();
-    this.productosNoEncontrados.delete(index);
-    if (!sku) { productoItd.descripcion = ''; return; }
-    this.buscandoProducto.add(index);
+    if (!productoItd || this.cargando) return;
+    const sku = normalizarSku(productoItd.sku);
+    if (!sku) {
+      this.consultasSku.delete(productoItd);
+      this.pendientesCatalogo.delete(productoItd);
+      return;
+    }
+    const consulta: ConsultaSku = { sku, estado: 'buscando' };
+    this.consultasSku.set(productoItd, consulta);
+    const vigente = () => this.itd.productos.includes(productoItd) &&
+      this.consultasSku.get(productoItd) === consulta &&
+      normalizarSku(productoItd.sku) === sku;
+
     try {
-      const catalogo = await firstValueFrom(this.firestoreService.getCollection<ProductoCatalogo>('productos_catalogo'));
-      const encontrado = catalogo.find(producto => producto.sku.trim().toLowerCase() === sku.toLowerCase());
+      const catalogo = await this.firestoreService.getCollectionActualizada<ProductoCatalogo>('productos_catalogo');
+      if (!vigente()) return;
+      const encontrado = catalogo.find(producto => normalizarSku(producto.sku) === sku);
       if (encontrado) {
         productoItd.descripcion = encontrado.descripcion;
-        this.productosNoEncontrados.delete(index);
+        consulta.estado = 'encontrado';
+        consulta.descripcion = encontrado.descripcion;
+        this.pendientesCatalogo.delete(productoItd);
       } else {
-        this.productosNoEncontrados.add(index);
+        consulta.estado = 'no-encontrado';
       }
     } catch (error) {
+      if (!vigente()) return;
       console.error('Error al consultar catálogo de productos:', error);
-      alert('No fue posible consultar el catálogo. Puedes continuar ingresando la descripción manualmente.');
-    } finally {
-      this.buscandoProducto.delete(index);
+      consulta.estado = 'error';
     }
   }
 
   abrirCrearProducto(index: number): void {
-    const sku = (this.itd.productos[index]?.sku || '').trim();
+    const producto = this.itd.productos[index];
+    if (!producto || this.cargando) return;
+    const sku = producto.sku.trim();
+    this.pendientesCatalogo.add(producto);
     const url = this.router.serializeUrl(this.router.createUrlTree(['/productos'], { queryParams: { crear: 1, sku } }));
     window.open(url, '_blank', 'noopener');
   }
 
+  // El catálogo se abre en otra pestaña: al regresar, volver a comprobar solo los SKU pendientes.
+  @HostListener('window:focus')
+  async actualizarCatalogoAlVolver(): Promise<void> {
+    if (!this.vistaActiva || this.cargando) return;
+    for (const producto of this.pendientesCatalogo) {
+      const indice = this.itd.productos.indexOf(producto);
+      if (indice >= 0) await this.buscarProductoCatalogo(indice);
+      else this.pendientesCatalogo.delete(producto);
+    }
+  }
+
   agregarProducto(): void {
-    this.itd.productos.push(this.crearProductoVacio());
+    if (!this.cargando) this.itd.productos.push(this.crearProductoVacio());
   }
 
   eliminarProducto(index: number): void {
+    if (this.cargando) return;
     if (this.itd.productos.length === 1) {
       alert('Debe existir al menos un producto.');
       return;
     }
-
+    const producto = this.itd.productos[index];
+    this.consultasSku.delete(producto);
+    this.pendientesCatalogo.delete(producto);
     this.itd.productos.splice(index, 1);
   }
 
@@ -245,6 +314,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
    */
   agregarFoto(event: Event): void {
     const input = event.target as HTMLInputElement;
+    if (this.cargando) { input.value = ''; return; }
     const archivos = Array.from(input.files ?? []);
 
     for (const archivo of archivos) {
@@ -282,6 +352,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   eliminarFoto(index: number): void {
+    if (this.cargando) return;
     const foto = this.fotosSeleccionadas[index];
 
     if (!foto) {
@@ -309,13 +380,13 @@ export class SetItdComponent implements OnInit, OnDestroy {
   private async cargarItdParaEditar(id: string): Promise<void> {
     this.cargando = true;
     try {
-      const registro = await firstValueFrom(this.firestoreService.getDoc<Itd>('itds', id));
+      const registro = await this.firestoreService.getDocActualizado<Itd>('itds', id);
       if (!registro) {
         alert('No se encontró el ITD solicitado.');
         await this.router.navigate(['/all-itd']);
         return;
       }
-      const gestiones = await firstValueFrom(this.firestoreService.getCollection<HistorialItd>('gestiones_itd'));
+      const gestiones = await this.firestoreService.getCollectionActualizada<HistorialItd>('gestiones_itd');
       const ultimaGestion = gestiones.filter(gestion => gestion.itdId === id)
         .sort((a, b) => this.convertirFecha(b.fechaGestion).getTime() - this.convertirFecha(a.fechaGestion).getTime())[0];
       if (ultimaGestion?.estadoGestion === 'CERRADO') {
@@ -323,7 +394,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
         await this.router.navigate(['/all-itd']);
         return;
       }
-      this.itd = { ...registro, fechaCreacion: this.convertirFecha(registro.fechaCreacion), fechaRecepcion: registro.fechaRecepcion || registro.fechaDeclarada || this.obtenerFechaLocal(), productos: (registro.productos || []).map(producto => ({ ...producto })), fotos: [...(registro.fotos || [])] };
+      this.itd = { ...registro, fechaCreacion: this.convertirFecha(registro.fechaCreacion), fechaRecepcion: fechaRecepcionRegistrada(registro), productos: (registro.productos || []).map(producto => ({ ...producto })), fotos: [...(registro.fotos || [])] };
       this.fotosExistentes = await Promise.all((registro.fotos || []).map(async referencia => {
         try { return await this.firestorageService.getImageUrl(referencia, id); }
         catch (error) { console.warn('No se pudo resolver la fotografía del ITD:', referencia, error); return referencia; }
@@ -348,6 +419,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   quitarFotoExistente(url: string): void {
+    if (this.cargando) return;
     this.fotosExistentes = this.fotosExistentes.filter(foto => foto !== url);
     this.itd.fotos = this.itd.fotos.filter(foto => foto !== url);
     this.fotosConError.delete(url);
@@ -389,9 +461,9 @@ export class SetItdComponent implements OnInit, OnDestroy {
   private async guardarEdicion(): Promise<void> {
     const motivo = this.motivoEdicion.trim();
     if (!motivo) { alert('Debes indicar el motivo de la corrección.'); return; }
-    const original = await firstValueFrom(this.firestoreService.getDoc<Itd>('itds', this.itd.id));
+    const original = await this.firestoreService.getDocActualizado<Itd>('itds', this.itd.id);
     if (!original) throw new Error('El ITD ya no existe.');
-    const gestionesActuales = await firstValueFrom(this.firestoreService.getCollection<HistorialItd>('gestiones_itd'));
+    const gestionesActuales = await this.firestoreService.getCollectionActualizada<HistorialItd>('gestiones_itd');
     const gestionActual = gestionesActuales.filter(gestion => gestion.itdId === original.id)
       .sort((a, b) => this.convertirFecha(b.fechaGestion).getTime() - this.convertirFecha(a.fechaGestion).getTime())[0];
     if (gestionActual?.estadoGestion === 'CERRADO') {
@@ -405,6 +477,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
       id: original.id,
       folio: original.folio,
       fechaCreacion: this.convertirFecha(original.fechaCreacion),
+      fechaRecepcion: this.itd.fechaRecepcion,
       responsableCreacion: original.responsableCreacion,
       cargoCreacion: original.cargoCreacion,
       fotos: [...this.fotosExistentes, ...fotosNuevas],
@@ -434,16 +507,15 @@ export class SetItdComponent implements OnInit, OnDestroy {
     this.progresoCarga = 100;
     this.estadoOperacion = '¡Actualización completada!';
     alert('ITD ' + String(original.folio).padStart(2, '0') + ' actualizado correctamente.');
-    this.liberarVistasPrevias();
+    this.limpiarFormulario();
     await this.router.navigate(['/all-itd']);
   }
 
   async guardarITD(): Promise<void> {
-    if (!this.validarFormulario()) {
+    if (this.cargando || !this.validarFormulario()) {
       return;
     }
     if (this.modoEdicion) {
-      if (this.cargando) return;
       this.cargando = true;
       this.progresoCarga = 3;
       this.estadoOperacion = 'Preparando actualización...';
@@ -453,16 +525,12 @@ export class SetItdComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.cargando) {
-      return;
-    }
-
     this.cargando = true;
     this.progresoCarga = 3;
     this.estadoOperacion = 'Preparando registro...';
 
     try {
-      await this.cargarSiguienteFolio();
+      if (!await this.cargarSiguienteFolio()) return;
 
       const id = this.firestoreService.getId();
 
@@ -473,6 +541,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
         id,
         folio: this.itd.folio,
         fechaCreacion: new Date(),
+        fechaRecepcion: this.itd.fechaRecepcion,
         productos: this.itd.productos.map(producto => ({ ...producto })),
         fotos: fotosUrls
       };
@@ -483,12 +552,10 @@ export class SetItdComponent implements OnInit, OnDestroy {
       this.progresoCarga = 100;
       this.estadoOperacion = '¡ITD creado correctamente!';
 
-      alert(
-        `ITD ${String(registro.folio).padStart(2, '0')} registrado correctamente.`
-      );
-
-      this.liberarVistasPrevias();
-      await this.router.navigate(['/all-itd']);
+      // La escritura ya fue confirmada. Limpia antes de volver a habilitar Guardar.
+      this.estadoOperacion = 'Preparando el próximo ITD...';
+      await this.prepararNuevoItd();
+      alert(`ITD ${String(registro.folio).padStart(2, '0')} registrado correctamente.${this.itd.folio ? ' Formulario listo para el siguiente ingreso.' : ' Formulario limpio; falta consultar el próximo folio.'}`);
     } catch (error) {
       console.error('Error al guardar ITD:', error);
       alert('No fue posible guardar el ITD o subir sus fotografías. Revise la conexión e inténtelo nuevamente.');
@@ -500,10 +567,17 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   validarFormulario(): boolean {
-    if (!this.itd.fechaRecepcion) {
-      alert('Debe ingresar la fecha de recepción.');
+    if (this.itd.productos.some(producto => this.estadoSku(producto) === 'buscando')) {
+      alert('Espera a que termine la consulta del SKU antes de guardar.');
       return false;
     }
+    const fechaRecepcion = normalizarFechaRecepcion(this.itd.fechaRecepcion);
+    if (!fechaRecepcion) {
+      alert('Debe ingresar una fecha de recepción válida.');
+      return false;
+    }
+    // Persistir la fecha civil seleccionada, no la fecha de creación ni la del día de edición.
+    this.itd.fechaRecepcion = fechaRecepcion;
 
     this.itd.documento = String(this.itd.documento ?? '').trim();
 
@@ -545,14 +619,27 @@ export class SetItdComponent implements OnInit, OnDestroy {
   }
 
   async cancelar(): Promise<void> {
+    if (this.cargando) return;
     if (this.modoEdicion) { await this.router.navigate(['/all-itd']); return; }
-    await this.prepararNuevoItd();
+    this.cargando = true;
+    this.estadoOperacion = 'Limpiando formulario...';
+    try { await this.prepararNuevoItd(); }
+    finally { this.cargando = false; this.estadoOperacion = ''; }
+  }
+
+  private limpiarFormulario(): void {
+    this.liberarVistasPrevias();
+    this.fotosExistentes = [];
+    this.fotosConError.clear();
+    this.consultasSku.clear();
+    this.pendientesCatalogo.clear();
+    this.motivoEdicion = '';
+    this.modoEdicion = false;
+    this.itd = this.crearItdVacio();
   }
 
   private async prepararNuevoItd(): Promise<void> {
-    this.liberarVistasPrevias();
-    this.itd = this.crearItdVacio();
-
+    this.limpiarFormulario();
     await this.cargarResponsable();
     await this.cargarSiguienteFolio();
   }

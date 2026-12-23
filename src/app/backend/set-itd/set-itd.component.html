@@ -48,7 +48,7 @@
         <small>No cierres esta pantalla mientras se completa la operación.</small>
       </div>
 
-      <ion-card-content>
+      <ion-card-content [attr.inert]="cargando ? '' : null">
 
         <!-- DATOS GENERALES -->
         <ion-grid class="datos-generales">
@@ -172,15 +172,10 @@
                 <ion-label>SKU</ion-label>
                 <ion-input
                   fill="outline"
-                  [(ngModel)]="producto.sku"
+                  [ngModel]="producto.sku"
+                  (ngModelChange)="cambioSku(producto, $event)"
                   (ionBlur)="buscarProductoCatalogo(i)">
                 </ion-input>
-                <small class="producto-buscando" *ngIf="buscandoProducto.has(i)">Buscando SKU...</small>
-                <small class="producto-encontrado" *ngIf="!buscandoProducto.has(i) && producto.sku && producto.descripcion && !productosNoEncontrados.has(i)">Producto identificado en catálogo</small>
-                <div class="producto-no-encontrado" *ngIf="productosNoEncontrados.has(i)">
-                  <small>SKU no registrado en el catálogo.</small>
-                  <ion-button type="button" size="small" fill="outline" (click)="abrirCrearProducto(i)">Crear producto</ion-button>
-                </div>
               </div>
 
               <div class="campo-producto campo-descripcion">
@@ -189,6 +184,20 @@
                   fill="outline"
                   [(ngModel)]="producto.descripcion">
                 </ion-input>
+              </div>
+            </div>
+
+            <!-- Estado independiente de la fila de controles: no cambia la alineación del SKU. -->
+            <div class="producto-consulta" aria-live="polite">
+              <small class="producto-buscando" *ngIf="estadoSku(producto) === 'buscando'">Buscando SKU...</small>
+              <small class="producto-encontrado" *ngIf="estadoSku(producto) === 'encontrado'">Producto identificado en catálogo</small>
+              <div class="producto-no-encontrado" *ngIf="estadoSku(producto) === 'no-encontrado'">
+                <small>SKU no registrado en el catálogo.</small>
+                <ion-button type="button" size="small" fill="outline" (click)="abrirCrearProducto(i)">Crear producto</ion-button>
+              </div>
+              <div class="producto-no-encontrado" *ngIf="estadoSku(producto) === 'error'">
+                <small>No se pudo consultar el SKU. Puedes ingresar la descripción manualmente.</small>
+                <ion-button type="button" size="small" fill="outline" (click)="buscarProductoCatalogo(i)">Reintentar</ion-button>
               </div>
             </div>
 

@@ -8,6 +8,7 @@ import {
 import { Router } from '@angular/router';
 import { AlertController, NavController } from '@ionic/angular';
 import { Usuario } from 'src/app/models/usuario.model';
+import { normalizarCargo } from 'src/app/utils/formulario';
 import { FirebaseauthService } from 'src/app/services/firebaseauth.service';
 import { FirestoreService } from 'src/app/services/firestore.service';
 import { FirestorageService } from 'src/app/services/firestorage.service';
@@ -256,7 +257,7 @@ export class PerfilComponent implements OnInit {
       .subscribe((res) => {
 
         if (res) {
-          this.usuario = res;
+          this.usuario = { ...res, cargo: normalizarCargo(res.cargo) };
         }
 
       });

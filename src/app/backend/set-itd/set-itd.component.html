@@ -2,7 +2,11 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-menu-button></ion-menu-button>
+      <ion-menu-button *ngIf="!modoEdicion"></ion-menu-button>
+      <ion-button *ngIf="modoEdicion" [disabled]="cargando" (click)="cancelar()" aria-label="Cancelar edición y volver al listado">
+        <ion-icon slot="start" name="arrow-back-outline"></ion-icon>
+        Volver
+      </ion-button>
     </ion-buttons>
 
     <ion-input
@@ -388,8 +392,8 @@
               <ion-button
                 size="small"
                 expand="block"
-                (click)="cancelar()" [disabled]="cargando">
-                {{ modoEdicion ? 'Volver al listado' : 'Limpiar formulario' }}
+                (click)="cancelar()" [disabled]="cargando" [fill]="modoEdicion ? 'outline' : 'solid'">
+                {{ modoEdicion ? 'Cancelar' : 'Limpiar formulario' }}
               </ion-button>
             </ion-col>
           </ion-row>

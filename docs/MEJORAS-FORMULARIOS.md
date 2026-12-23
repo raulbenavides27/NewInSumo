@@ -31,3 +31,12 @@ Actualmente se permiten archivos de hasta 100 MB por evidencia; se carga el arch
 Pruebas unitarias de utilidades: `node --experimental-strip-types --test tests/formulario.test.mjs` (Node 22.18+). Compilar la app con la versión de Node utilizada por el proyecto y `npm run build`.
 
 Limitaciones existentes: el correlativo ITD calculado como máximo + 1 no es una transacción de asignación concurrente, y la comprobación de SKU no es una restricción de unicidad transaccional. No se cambian reglas ni permisos de Firestore aquí; tratar la concurrencia entre dispositivos como una mejora independiente.
+
+## Corrección de fechas en documentos (23/12/2026)
+
+- Fecha ITD (encabezado): `fechaCreacion`, instante de creación presentado en zona Chile. Fecha de recepción (cuerpo): `fechaRecepcion`, fecha civil seleccionada por el usuario, conservada como YYYY-MM-DD sin desplazamiento por huso horario.
+- `fechaDeclarada` se consulta únicamente como respaldo si el campo de recepción no existe o está vacío en un ITD histórico. Nunca sustituir por fecha de creación ni por la fecha actual. Si no existe una fecha válida, indicar «Sin fecha registrada». El formulario de edición deja el campo vacío y exige una fecha válida si falta.
+- El PDF individual (impresión/descarga) y los informes seleccionados consultan el documento vigente en Firestore antes de generar el contenido. Si la consulta falla, no se genera un informe potencialmente desactualizado. El listado y la exportación usan las mismas reglas de lectura de fechas.
+- No se migran registros históricos: si las fechas quedaron iguales en Firestore, el PDF las mostrará iguales. Corregir el dato en el ITD existente mediante su procedimiento de edición autorizado.
+
+Prueba un ITD con fecha ITD 23/12/2026 y fecha recepción 19/12/2026. Confirmar en listado, impresión, PDF descargado y selección múltiple; editar recepción, volver a generar y comprobar que cambia solo la recepción. Probar un ITD histórico con fechaDeclarada y uno sin recepción. Pruebas unitarias: `node --experimental-strip-types --test tests/fechas-itd.test.mjs`.

@@ -10,6 +10,7 @@ import {
 import { FirestoreService } from 'src/app/services/firestore.service';
 import { FirebaseauthService } from 'src/app/services/firebaseauth.service';
 import { GestionItdService } from 'src/app/services/gestion-itd.service';
+import { fechaCreacionRegistrada, fechaRecepcionRegistrada, fechasDocumentoItd, formatearFechaItd } from 'src/app/utils/fechas-itd';
 
 type ItdListado = Itd & {
   ultimaGestion?: HistorialItd;
@@ -242,7 +243,7 @@ export class AllItdComponent implements OnInit {
   }
 
   fechaItd(itd: Itd): string {
-    return this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL');
+    return formatearFechaItd(fechaCreacionRegistrada(itd), '/');
   }
 
   fechaGestion(itd: ItdListado): string {
@@ -254,10 +255,7 @@ export class AllItdComponent implements OnInit {
   }
 
   fechaRecepcion(itd: Itd): string {
-    const valor = itd.fechaRecepcion || itd.fechaDeclarada || '';
-    if (!valor) return 'Sin fecha';
-    const partes = valor.split('-');
-    return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : valor;
+    return formatearFechaItd(fechaRecepcionRegistrada(itd), '/');
   }
 
 
@@ -353,7 +351,7 @@ export class AllItdComponent implements OnInit {
     this.itds.sort((a, b) => {
       const diferencia = this.ordenActual.startsWith('folio')
         ? Number(a.folio) - Number(b.folio)
-        : new Date(a.fechaRecepcion || a.fechaDeclarada || 0).getTime() - new Date(b.fechaRecepcion || b.fechaDeclarada || 0).getTime();
+        : (Date.parse(fechaRecepcionRegistrada(a)) || 0) - (Date.parse(fechaRecepcionRegistrada(b)) || 0);
       return ascendente ? diferencia : -diferencia;
     });
   }
@@ -374,7 +372,7 @@ export class AllItdComponent implements OnInit {
       const productos = itd.productos?.length ? itd.productos : [null];
       productos.forEach(producto => {
         filas.push([
-          itd.folio, this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL'), itd.fechaRecepcion || itd.fechaDeclarada || '',
+          itd.folio, this.fechaItd(itd), fechaRecepcionRegistrada(itd),
           itd.sellerNombre, itd.sellerCodigo ?? '', itd.documento, itd.ocPedido, itd.numeroSeguimiento,
           producto?.sku ?? '', producto?.descripcion ?? '', producto?.cantidad ?? '', producto?.estadoProducto ?? '',
           itd.ultimaGestion?.observacion || '', itd.ultimaGestion?.compensacion ?? '',
@@ -456,12 +454,18 @@ export class AllItdComponent implements OnInit {
     const escapar = (valor: unknown): string => String(valor ?? '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    const fecha = (valor: string): string => {
-      if (!valor) return '';
-      const partes = valor.split('-');
-      return partes.length === 3 ? partes[2] + '-' + partes[1] + '-' + partes[0] : escapar(valor);
-    };
-    const paginas = await Promise.all(registros.map(async (itd, indice) => {
+    // Volver a leer cada documento antes de imprimir; el listado puede estar desactualizado.
+    let actualizados: Itd[];
+    try {
+      actualizados = await Promise.all(registros.map(registro => this.obtenerItdParaPdf(registro.id)));
+    } catch (error) {
+      console.error('No fue posible verificar los ITD seleccionados:', error);
+      ventana.close();
+      alert('No fue posible consultar los ITD actualizados. Intenta nuevamente antes de generar el informe.');
+      return;
+    }
+    const paginas = await Promise.all(actualizados.map(async (itd, indice) => {
+      const fechas = fechasDocumentoItd(itd);
       const filas = (itd.productos || []).map(producto =>
         '<tr><td>' + escapar(producto.sku) + '</td><td>' + escapar(producto.descripcion) + '</td><td>' + escapar(producto.cantidad) + '</td><td>' + escapar(itd.documento) + '</td><td>' + escapar(itd.ocPedido) + '</td><td>' + escapar(itd.numeroSeguimiento) + '</td><td>' + escapar(producto.estadoProducto) + '</td></tr>'
       ).join('');
@@ -469,9 +473,9 @@ export class AllItdComponent implements OnInit {
       const fotos = await this.prepararImagenesPdf(fotosOriginales);
       const galeria = fotos.length ? '<section class="galeria">' + fotos.map((url, i) => '<figure><img src="' + escapar(url) + '" alt="Fotografía ' + (i + 1) + '"></figure>').join('') + '</section>' : '';
       return '<section class="informe ' + (indice ? 'salto-pagina' : '') + '">' +
-        '<header class="empresa-header"><div class="identidad-empresa"><img src="assets/imgs/logo-alcazar.webp" alt="Alcázar"><div><strong>Comercial Coyahue SpA</strong><span>RUT: 78.644.350-4</span><small>Marca: Alcázar</small></div></div><div class="datos-itd"><span>' + escapar(this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL')) + '</span><strong>Folio: ' + escapar(String(itd.folio).padStart(4, '0')) + '</strong></div></header>' +
+        '<header class="empresa-header"><div class="identidad-empresa"><img src="assets/imgs/logo-alcazar.webp" alt="Alcázar"><div><strong>Comercial Coyahue SpA</strong><span>RUT: 78.644.350-4</span><small>Marca: Alcázar</small></div></div><div class="datos-itd"><span>Fecha ITD: ' + escapar(fechas.fechaItd) + '</span><strong>Folio: ' + escapar(String(itd.folio).padStart(4, '0')) + '</strong></div></header>' +
         '<p><strong>Atención a ' + escapar(itd.sellerNombre) + '</strong></p><h1>Informe de recepción de producto</h1>' +
-        '<p>Fecha de recepción: ' + escapar(fecha(itd.fechaRecepcion || itd.fechaDeclarada || '')) + '</p>' +
+        '<p>Fecha de recepción: ' + escapar(fechas.fechaRecepcion) + '</p>' +
         '<table><thead><tr><th>SKU</th><th>Descripción</th><th>Cantidad</th><th>Documento</th><th>OC / Pedido</th><th>N.º Seguimiento</th><th>Estado</th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<p>Esto corresponde a una devolución realizada por: <strong>' + escapar(itd.sellerNombre) + '</strong></p>' +
         '<h2>Detalle del estado</h2><p class="detalle">' + escapar(itd.detalleEstado || 'Sin detalle informado.') + '</p>' + galeria +
@@ -487,6 +491,13 @@ export class AllItdComponent implements OnInit {
     if (ventana.document.readyState === 'complete') imprimir(); else ventana.onload = imprimir;
   }
 
+  private async obtenerItdParaPdf(id: string): Promise<Itd> {
+    const registro = await this.firestoreService.getDocActualizado<Itd>('itds', id);
+    if (!registro) throw new Error('No se encontró el ITD solicitado.');
+    // No mezclar campos antiguos del listado con los del documento recién consultado.
+    return { ...registro, id };
+  }
+
   async generarPDF(itd: Itd, accion: 'imprimir' | 'descargar' = 'imprimir'): Promise<void> {
     if (accion === 'descargar' && this.descargandoItdId) return;
     if (accion === 'descargar') this.descargandoItdId = itd.id;
@@ -498,6 +509,16 @@ export class AllItdComponent implements OnInit {
       return;
     }
 
+    try {
+      itd = await this.obtenerItdParaPdf(itd.id);
+    } catch (error) {
+      console.error('No fue posible verificar el ITD:', error);
+      this.descargandoItdId = null;
+      ventana?.close();
+      alert('No fue posible consultar el ITD actualizado. Intenta nuevamente antes de generar el PDF.');
+      return;
+    }
+    const fechas = fechasDocumentoItd(itd);
     const iframe = accion === 'descargar' ? document.createElement('iframe') : null;
     if (iframe) {
       iframe.setAttribute('aria-hidden', 'true');
@@ -527,15 +548,7 @@ export class AllItdComponent implements OnInit {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
 
-    const fecha = (valor: string): string => {
-      if (!valor) return '';
-      const partes = valor.split('-');
-      return partes.length === 3
-        ? `${partes[2]}-${partes[1]}-${partes[0]}`
-        : escapar(valor);
-    };
-
-    const estadoProducto = (estado: string): string => {
+     const estadoProducto = (estado: string): string => {
       switch (estado) {
         case 'BUEN_ESTADO': return 'Buen estado';
         case 'RECUPERABLE': return 'Recuperable';
@@ -638,13 +651,13 @@ export class AllItdComponent implements OnInit {
             </div>
           </div>
           <div class="datos-itd">
-            <span>Fecha ITD: ${escapar(this.convertirFecha(itd.fechaCreacion).toLocaleDateString('es-CL'))}</span>
+            <span>Fecha ITD: ${escapar(fechas.fechaItd)}</span>
             <strong>Folio: ${escapar(String(itd.folio).padStart(4, '0'))}</strong>
           </div>
         </header>
         <div class="destinatario">Atención a ${escapar(itd.sellerNombre)}</div>
         <h1>Informe de recepción de producto</h1>
-        <p class="fecha-recepcion">Fecha de recepción: ${escapar(fecha(itd.fechaRecepcion || itd.fechaDeclarada || ''))}</p>
+        <p class="fecha-recepcion">Fecha de recepción: ${escapar(fechas.fechaRecepcion)}</p>
         <table>
           <thead><tr><th>SKU</th><th>Descripción</th><th>Cantidad</th><th>Documento</th><th>OC / Pedido</th><th>N.º Seguimiento</th><th>Obs.</th></tr></thead>
           <tbody>${productos}</tbody>

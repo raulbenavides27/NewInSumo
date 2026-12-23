@@ -3,6 +3,7 @@ import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ConsultaSku, estadoConsultaSku, normalizarCargo, normalizarSku } from 'src/app/utils/formulario';
+import { fechaRecepcionRegistrada, normalizarFechaRecepcion } from 'src/app/utils/fechas-itd';
 
 import { HistorialItd, Itd, ItdProducto } from 'src/app/models/itd.model';
 import { Seller } from 'src/app/models/seller.model';
@@ -393,7 +394,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
         await this.router.navigate(['/all-itd']);
         return;
       }
-      this.itd = { ...registro, fechaCreacion: this.convertirFecha(registro.fechaCreacion), fechaRecepcion: registro.fechaRecepcion || registro.fechaDeclarada || this.obtenerFechaLocal(), productos: (registro.productos || []).map(producto => ({ ...producto })), fotos: [...(registro.fotos || [])] };
+      this.itd = { ...registro, fechaCreacion: this.convertirFecha(registro.fechaCreacion), fechaRecepcion: fechaRecepcionRegistrada(registro), productos: (registro.productos || []).map(producto => ({ ...producto })), fotos: [...(registro.fotos || [])] };
       this.fotosExistentes = await Promise.all((registro.fotos || []).map(async referencia => {
         try { return await this.firestorageService.getImageUrl(referencia, id); }
         catch (error) { console.warn('No se pudo resolver la fotografía del ITD:', referencia, error); return referencia; }
@@ -476,6 +477,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
       id: original.id,
       folio: original.folio,
       fechaCreacion: this.convertirFecha(original.fechaCreacion),
+      fechaRecepcion: this.itd.fechaRecepcion,
       responsableCreacion: original.responsableCreacion,
       cargoCreacion: original.cargoCreacion,
       fotos: [...this.fotosExistentes, ...fotosNuevas],
@@ -539,6 +541,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
         id,
         folio: this.itd.folio,
         fechaCreacion: new Date(),
+        fechaRecepcion: this.itd.fechaRecepcion,
         productos: this.itd.productos.map(producto => ({ ...producto })),
         fotos: fotosUrls
       };
@@ -568,10 +571,13 @@ export class SetItdComponent implements OnInit, OnDestroy {
       alert('Espera a que termine la consulta del SKU antes de guardar.');
       return false;
     }
-    if (!this.itd.fechaRecepcion) {
-      alert('Debe ingresar la fecha de recepción.');
+    const fechaRecepcion = normalizarFechaRecepcion(this.itd.fechaRecepcion);
+    if (!fechaRecepcion) {
+      alert('Debe ingresar una fecha de recepción válida.');
       return false;
     }
+    // Persistir la fecha civil seleccionada, no la fecha de creación ni la del día de edición.
+    this.itd.fechaRecepcion = fechaRecepcion;
 
     this.itd.documento = String(this.itd.documento ?? '').trim();
 

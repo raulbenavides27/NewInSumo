@@ -421,13 +421,13 @@ export class AllItdComponent implements OnInit {
       const comprimido = await new Promise<Blob | null>(resolve =>
         canvas.toBlob(resolve, 'image/jpeg', 0.76)
       );
-      if (!comprimido || comprimido.size >= blob.size) return url;
+      const imagenPdf = comprimido && comprimido.size < blob.size ? comprimido : blob;
 
       return await new Promise<string>((resolve, reject) => {
         const lector = new FileReader();
         lector.onload = () => resolve(String(lector.result));
         lector.onerror = () => reject(lector.error);
-        lector.readAsDataURL(comprimido);
+        lector.readAsDataURL(imagenPdf);
       });
     } catch (error) {
       console.warn('No se pudo optimizar una imagen para el PDF; se usará el original:', error);
@@ -694,9 +694,24 @@ export class AllItdComponent implements OnInit {
         );
         contenido.appendChild(estilos);
         Array.from(origen.children).forEach(nodo => contenido.appendChild(document.importNode(nodo, true)));
-        Array.from(contenido.querySelectorAll('img')).forEach((img, indice) => {
-          img.src = imagenes[indice]?.src || img.src;
-        });
+        const imagenesCaptura = Array.from(contenido.querySelectorAll('img'));
+        await Promise.all(imagenesCaptura.map(async (img, indice) => {
+          const fuente = imagenes[indice]?.src || img.src;
+          if (indice > 0 && !fuente.startsWith('data:image/')) {
+            throw new Error('No fue posible incorporar la fotografía ' + indice + '. Revisa el acceso a Firebase Storage (CORS) e inténtalo nuevamente.');
+          }
+          img.src = fuente;
+          await img.decode();
+          if (!img.naturalWidth || !img.naturalHeight) {
+            throw new Error('No se pudo cargar una imagen del informe.');
+          }
+          // Dimensiones explícitas para evitar imágenes sin tamaño al clonar el HTML.
+          if (indice > 0) {
+            const escala = Math.min(1, 320 / img.naturalWidth, 245 / img.naturalHeight);
+            img.style.width = Math.round(img.naturalWidth * escala) + 'px';
+            img.style.height = Math.round(img.naturalHeight * escala) + 'px';
+          }
+        }));
 
         const procesoPdf = html2pdf().set({
           margin: [12, 12, 12, 12],
@@ -711,6 +726,7 @@ export class AllItdComponent implements OnInit {
             windowHeight: 1123,
             scrollX: 0,
             scrollY: 0,
+            imageTimeout: 30000,
             logging: false
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },

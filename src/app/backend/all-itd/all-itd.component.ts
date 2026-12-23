@@ -370,7 +370,7 @@ export class AllItdComponent implements OnInit {
           itd.sellerNombre, itd.sellerCodigo ?? '', itd.documento, itd.ocPedido, itd.numeroSeguimiento,
           producto?.sku ?? '', producto?.descripcion ?? '', producto?.cantidad ?? '', producto?.estadoProducto ?? '',
           itd.ultimaGestion?.observacion || '', itd.ultimaGestion?.compensacion ?? '',
-          itd.ultimaGestion?.estadoGestion || 'ABIERTO', itd.responsableCreacion, itd.cargoCreacion, itd.detalleEstado
+          itd.ultimaGestion?.estadoGestion || 'ABIERTO', itd.responsableCreacion, (itd.cargoCreacion || '').replace(/\bcordinador\b/gi, 'Coordinador'), itd.detalleEstado
         ]);
       });
     });
@@ -462,7 +462,7 @@ export class AllItdComponent implements OnInit {
         '<table><thead><tr><th>SKU</th><th>Descripción</th><th>Cantidad</th><th>Documento</th><th>OC / Pedido</th><th>N.º Seguimiento</th><th>Estado</th></tr></thead><tbody>' + filas + '</tbody></table>' +
         '<p>Esto corresponde a una devolución realizada por: <strong>' + escapar(itd.sellerNombre) + '</strong></p>' +
         '<h2>Detalle del estado</h2><p class="detalle">' + escapar(itd.detalleEstado || 'Sin detalle informado.') + '</p>' + galeria +
-        '<div class="firma"><strong>' + escapar(itd.responsableCreacion) + '</strong><span>' + escapar(itd.cargoCreacion) + '</span></div></section>';
+        '<div class="firma"><strong>' + escapar(itd.responsableCreacion) + '</strong><span>' + escapar((itd.cargoCreacion || '').replace(/\bcordinador\b/gi, 'Coordinador')) + '</span></div></section>';
     }));
     ventana.document.open();
     ventana.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><base href="' + window.location.origin + '/"><title>Informes ITD seleccionados</title><style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:10pt Arial;color:#171717;line-height:1.35}.empresa-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:9px;border-bottom:1px solid #d8d8d8;margin-bottom:14px}.identidad-empresa{display:flex;align-items:center;gap:10px}.identidad-empresa img{display:block;width:105px;max-height:28px;object-fit:contain}.identidad-empresa strong,.identidad-empresa span,.identidad-empresa small{display:block}.identidad-empresa strong{font-size:10pt}.identidad-empresa span,.identidad-empresa small{font-size:8pt;color:#555}.datos-itd{text-align:right;font-size:9pt}.datos-itd span,.datos-itd strong{display:block}.informe{min-height:260mm}.salto-pagina{break-before:page;page-break-before:always}h1{font-size:17pt;margin:16px 0 12px}h2{font-size:12pt;margin-top:18px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt}th,td{border:1px solid #555;padding:6px 5px;text-align:left;overflow-wrap:anywhere;vertical-align:top}th{background:#eee}.detalle{white-space:pre-wrap;overflow-wrap:anywhere}.galeria{display:grid;grid-template-columns:repeat(2,1fr);gap:5mm;margin-top:6mm}.galeria figure{height:72mm;margin:0;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;padding:2mm;break-inside:avoid}.galeria img{max-width:100%;max-height:100%;object-fit:contain}.firma{margin-top:22mm;text-align:right}.firma strong,.firma span{display:block}tr{break-inside:avoid}</style></head><body>' + paginas.join('') + '</body></html>');
@@ -632,7 +632,7 @@ export class AllItdComponent implements OnInit {
         <p class="devolucion">Esto corresponde a una devolución realizada por: <strong>${escapar(itd.sellerNombre)}</strong></p>
         <section class="detalle"><h2>Detalle del estado</h2><p>${escapar(itd.detalleEstado || 'Sin detalle informado.')}</p></section>
         ${crearGaleria(fotos.slice(0, 4))}
-        <div class="firma"><strong>${escapar(itd.responsableCreacion)}</strong><span>${escapar(itd.cargoCreacion)}</span></div>
+        <div class="firma"><strong>${escapar(itd.responsableCreacion)}</strong><span>${escapar((itd.cargoCreacion || '').replace(/\bcordinador\b/gi, 'Coordinador'))}</span></div>
         ${paginasFotograficas.join('')}
       </body>
       </html>

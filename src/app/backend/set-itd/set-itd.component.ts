@@ -110,7 +110,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
       this.cargoUsuarioActual = usuario.cargo || '';
       this.rolUsuarioActual = usuario.rol || '';
       this.itd.responsableCreacion = usuario.nombre || '';
-      this.itd.cargoCreacion = usuario.cargo || 'Sin cargo asignado';
+      this.itd.cargoCreacion = (usuario.cargo || 'Sin cargo asignado').replace(/\bcordinador\b/gi, 'Coordinador');
     } catch (error) {
       console.error('Error al cargar responsable:', error);
       this.itd.responsableCreacion = '';
@@ -406,7 +406,7 @@ export class SetItdComponent implements OnInit, OnDestroy {
       folio: original.folio,
       fechaCreacion: this.convertirFecha(original.fechaCreacion),
       responsableCreacion: original.responsableCreacion,
-      cargoCreacion: original.cargoCreacion,
+      cargoCreacion: (original.cargoCreacion || '').replace(/\bcordinador\b/gi, 'Coordinador'),
       fotos: [...this.fotosExistentes, ...fotosNuevas],
       productos: this.itd.productos.map(producto => ({ ...producto }))
     };

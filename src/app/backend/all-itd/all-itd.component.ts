@@ -403,7 +403,7 @@ export class AllItdComponent implements OnInit {
       if (!blob.type.startsWith('image/')) return url;
 
       const imagen = await createImageBitmap(blob);
-      const maxLado = 1600;
+      const maxLado = 1200;
       const escala = Math.min(1, maxLado / Math.max(imagen.width, imagen.height));
       const ancho = Math.max(1, Math.round(imagen.width * escala));
       const alto = Math.max(1, Math.round(imagen.height * escala));
@@ -419,7 +419,7 @@ export class AllItdComponent implements OnInit {
       imagen.close();
 
       const comprimido = await new Promise<Blob | null>(resolve =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.76)
+        canvas.toBlob(resolve, 'image/jpeg', 0.68)
       );
       const imagenPdf = comprimido && comprimido.size < blob.size ? comprimido : blob;
 
@@ -704,9 +704,9 @@ export class AllItdComponent implements OnInit {
         const procesoPdf = html2pdf().set({
           margin: [12, 12, 12, 12],
           filename: 'ITD_' + String(itd.folio).padStart(4, '0') + '.pdf',
-          image: { type: 'jpeg', quality: 0.94 },
+          image: { type: 'jpeg', quality: 0.78 },
           html2canvas: {
-            scale: 2,
+            scale: 1.5,
             useCORS: true,
             allowTaint: false,
             backgroundColor: '#ffffff',
@@ -717,7 +717,7 @@ export class AllItdComponent implements OnInit {
             imageTimeout: 30000,
             logging: false
           },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
           pagebreak: { mode: ['css', 'legacy'] }
         }).from(contenido);
 
